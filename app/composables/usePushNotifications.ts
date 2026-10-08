@@ -2,6 +2,7 @@ export function usePushNotifications() {
   const isSupported = ref(false)
   const isSubscribed = ref(false)
   const loading = ref(false)
+  const toast = useToast()
 
   function checkSupport() {
     if (!import.meta.client) return
@@ -22,13 +23,30 @@ export function usePushNotifications() {
     }
   }
 
+  async function obtenerLlaveVapid(): Promise<string> {
+    const config = useRuntimeConfig()
+    const desdeConfig = config.public.vapidPublicKey
+    if (desdeConfig) return desdeConfig
+    try {
+      const { public_key: publicKey } = await useApi().apiGet<{ public_key: string }>('/push/vapid-public-key')
+      return publicKey ?? ''
+    } catch {
+      return ''
+    }
+  }
+
   async function suscribir() {
     if (!isSupported.value) return
     loading.value = true
     try {
       const registration = await navigator.serviceWorker.ready
-      const vapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY ?? ''
-      const applicationServerKey = vapidKey ? urlBase64ToUint8Array(vapidKey).buffer as ArrayBuffer : undefined
+      const vapidKey = await obtenerLlaveVapid()
+      if (!vapidKey) {
+        toast.add({ title: 'La llave VAPID no está configurada en el servidor', color: 'warning' })
+        loading.value = false
+        return
+      }
+      const applicationServerKey = urlBase64ToUint8Array(vapidKey).buffer as ArrayBuffer
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { z } from 'zod'
 import type { Prestamo } from '#shared/types/prestamo'
-import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{
   open: boolean
@@ -61,12 +60,15 @@ async function confirmar() {
 </script>
 
 <template>
-  <ModalDialog
+  <UModal
     :open="isOpen"
     titulo="Marcar préstamo como perdido"
     :descripcion="prestamo ? `Préstamo #${prestamo.id}` : undefined"
     @update:open="isOpen = $event"
   >
+    <template #title>
+      Marcar préstamo como perdido — Préstamo #{{ prestamo?.id }}
+    </template>
     <template #body>
       <UAlert
         class="mb-4"
@@ -97,6 +99,7 @@ async function confirmar() {
         <UFormField label="Motivo">
           <UTextarea
             v-model="motivo"
+            class="w-full"
             placeholder="Opcional — motivo de la pérdida"
             :rows="2"
           />
@@ -121,5 +124,5 @@ async function confirmar() {
         />
       </div>
     </template>
-  </ModalDialog>
+  </UModal>
 </template>

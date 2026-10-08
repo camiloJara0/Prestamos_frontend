@@ -5,6 +5,7 @@ import StatCard from '~/components/ui/StatCard.vue'
 import EstadoBadge from '~/components/ui/EstadoBadge.vue'
 import PrestamoTabs from '~/components/prestamos/PrestamoTabs.vue'
 import PrestamoPagoModal from '~/components/prestamos/PrestamoPagoModal.vue'
+import PrestamoPagoOnlineModal from '~/components/prestamos/PrestamoPagoOnlineModal.vue'
 import RenovarModal from '~/components/prestamos/RenovarModal.vue'
 import MarcarPerdidoModal from '~/components/prestamos/MarcarPerdidoModal.vue'
 import AjustarCapitalModal from '~/components/prestamos/AjustarCapitalModal.vue'
@@ -29,6 +30,7 @@ const perdidoAbierto = ref(false)
 const pagoAbierto = ref(false)
 const ajustarAbierto = ref(false)
 const reestructurarAbierto = ref(false)
+const pagoOnlineAbierto = ref(false)
 const cuotaSeleccionada = ref<PrestamoCuota | null>(null)
 
 async function inicializar() {
@@ -47,6 +49,11 @@ function abrirPagoCuota(cuota: PrestamoCuota) {
 function abrirPagoGeneral() {
   cuotaSeleccionada.value = null
   pagoAbierto.value = true
+}
+
+function abrirPagoOnline(cuota: PrestamoCuota) {
+  cuotaSeleccionada.value = cuota
+  pagoOnlineAbierto.value = true
 }
 
 async function confirmarRenovar(data: { porcentaje_interes: number, numero_cuotas: number, abono: number, fecha_renovacion: string, observaciones?: string | null }) {
@@ -254,6 +261,7 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
       <PrestamoTabs
         :prestamo="prestamo"
         @pagar="abrirPagoCuota"
+        @pago-online="abrirPagoOnline"
       />
     </template>
 
@@ -262,6 +270,13 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
       :prestamo="prestamo"
       :cuota="cuotaSeleccionada"
       @update:open="pagoAbierto = $event"
+      @pagado="despuesDePago"
+    />
+
+    <PrestamoPagoOnlineModal
+      :open="pagoOnlineAbierto"
+      :cuota="cuotaSeleccionada"
+      @update:open="pagoOnlineAbierto = $event"
       @pagado="despuesDePago"
     />
 

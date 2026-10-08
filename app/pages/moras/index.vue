@@ -4,7 +4,6 @@ import type { Mora, MoraCreateUpdate } from '#shared/types/mora'
 import { useMoras } from '~/composables/domain/useMoras'
 import { UiEstadoBadge, UButton } from '#components'
 import DataTable from '~/components/ui/DataTable.vue'
-import ModalDialog from '~/components/ui/ModalDialog.vue'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 
 definePageMeta({
@@ -207,17 +206,21 @@ const columns = [
       @retry="fetchMoras"
     />
 
-    <ModalDialog
+    <UModal
       :open="modalEdicion"
       titulo="Editar mora"
       @update:open="modalEdicion = $event"
     >
+      <template #title>
+        Editar mora — Mora #{{ moraEditando?.id }}
+      </template>
       <template #body>
         <div class="space-y-4">
           <UFormField label="Fecha">
             <UInput
               v-model="formEdicion.fecha"
               type="date"
+              class="w-full"
             />
           </UFormField>
           <UFormField label="Valor">
@@ -226,6 +229,7 @@ const columns = [
               type="number"
               min="0"
               step="0.01"
+              class="w-full"
             />
           </UFormField>
           <UFormField label="Estado">
@@ -236,6 +240,7 @@ const columns = [
                 { label: 'Aplicada', value: 'aplicada' },
                 { label: 'Cancelada', value: 'cancelada' }
               ]"
+              class="w-full"
             />
           </UFormField>
         </div>
@@ -258,7 +263,7 @@ const columns = [
           />
         </div>
       </template>
-    </ModalDialog>
+    </UModal>
 
     <ConfirmDialog
       :open="!!confirmarEliminar"

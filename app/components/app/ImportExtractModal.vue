@@ -73,6 +73,12 @@ function cerrar() {
   isOpen.value = false
 }
 
+const colorEstado = (estado: string) =>
+  estado === 'MATCH_EXACTO' ? 'success' : estado === 'MONTO_DIFERENTE' ? 'warning' : 'error'
+
+const labelEstado = (estado: string) =>
+  estado === 'MATCH_EXACTO' ? 'Exacto' : estado === 'MONTO_DIFERENTE' ? 'Diferente' : 'No encontrado'
+
 watch(isOpen, (v) => {
   if (!v) {
     archivo.value = null
@@ -153,69 +159,67 @@ watch(isOpen, (v) => {
         class="space-y-4"
       >
         <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-800 text-center">
+            <p class="text-2xl font-bold text-gray-700 dark:text-gray-200">
+              {{ resultado.total_procesados }}
+            </p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+              Procesados
+            </p>
+          </div>
           <div class="p-3 rounded-lg bg-green-50 dark:bg-green-900/20 text-center">
             <p class="text-2xl font-bold text-green-600 dark:text-green-400">
-              {{ resultado.cuotas_identificadas.length }}
+              {{ resultado.total_conciliados }}
             </p>
             <p class="text-xs text-green-600 dark:text-green-400">
-              Cuotas identificadas
-            </p>
-          </div>
-          <div class="p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-center">
-            <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">
-              {{ resultado.pagos_aplicados.length }}
-            </p>
-            <p class="text-xs text-blue-600 dark:text-blue-400">
-              Pagos aplicados
-            </p>
-          </div>
-          <div class="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-center">
-            <p class="text-2xl font-bold text-red-600 dark:text-red-400">
-              {{ resultado.errores.length }}
-            </p>
-            <p class="text-xs text-red-600 dark:text-red-400">
-              Errores
+              Conciliados
             </p>
           </div>
           <div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-center">
             <p class="text-2xl font-bold text-amber-600 dark:text-amber-400">
-              {{ resultado.pendientes_revision.length }}
+              {{ resultado.total_con_diferencia }}
             </p>
             <p class="text-xs text-amber-600 dark:text-amber-400">
-              Pendientes revisión
+              Con diferencia
+            </p>
+          </div>
+          <div class="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-center">
+            <p class="text-2xl font-bold text-red-600 dark:text-red-400">
+              {{ resultado.total_no_encontrados }}
+            </p>
+            <p class="text-xs text-red-600 dark:text-red-400">
+              No encontrados
             </p>
           </div>
         </div>
 
-        <div
-          v-if="resultado.errores.length"
-          class="space-y-2"
-        >
-          <h4 class="text-sm font-semibold text-red-600">
-            Errores
-          </h4>
+        <div class="max-h-72 overflow-y-auto space-y-2">
           <div
-            v-for="(item, i) in resultado.errores"
-            :key="i"
-            class="text-xs p-2 rounded bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300"
+            v-for="item in resultado.detalles"
+            :key="item.fila_o_pagina"
+            class="flex items-start gap-2 text-xs p-2 rounded"
+            :class="item.estado_conciliacion === 'MATCH_EXACTO'
+              ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300'
+              : item.estado_conciliacion === 'MONTO_DIFERENTE'
+                ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300'
+                : 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300'"
           >
-            {{ item.detalle }} — ${{ item.valor_pagado.toLocaleString('es-CO') }}
-          </div>
-        </div>
-
-        <div
-          v-if="resultado.pendientes_revision.length"
-          class="space-y-2"
-        >
-          <h4 class="text-sm font-semibold text-amber-600">
-            Pendientes de revisión
-          </h4>
-          <div
-            v-for="(item, i) in resultado.pendientes_revision"
-            :key="i"
-            class="text-xs p-2 rounded bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300"
-          >
-            {{ item.detalle }} — ${{ item.valor_pagado.toLocaleString('es-CO') }}
+            <UBadge
+              :color="colorEstado(item.estado_conciliacion)"
+              variant="subtle"
+              size="xs"
+            >
+              {{ labelEstado(item.estado_conciliacion) }}
+            </UBadge>
+            <span class="flex-1">
+              Fila/pág. {{ item.fila_o_pagina }} ·
+              {{ item.cliente_nombre ?? 'Cliente no identificado' }} ·
+              ${{ item.monto_extraido.toLocaleString('es-CO') }}
+              <template v-if="item.cuota_id">
+                · Cuota #{{ item.cuota_id }}
+              </template>
+              <span class="block opacity-80">{{ item.mensaje }}</span>
+            </span>
           </div>
         </div>
       </div>

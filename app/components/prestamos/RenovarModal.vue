@@ -2,7 +2,6 @@
 import { z } from 'zod'
 import { calcularPrestamo } from '~/utils/calculadoraPrestamo'
 import type { Prestamo } from '#shared/types/prestamo'
-import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{
   open: boolean
@@ -107,13 +106,16 @@ async function confirmar() {
 </script>
 
 <template>
-  <ModalDialog
+  <UModal
     :open="isOpen"
     titulo="Renovar préstamo"
     :descripcion="prestamo ? `Préstamo #${prestamo.id}` : undefined"
     ancho="max-w-2xl"
     @update:open="isOpen = $event"
   >
+    <template #title>
+      Renovar préstamo — Préstamo #{{ prestamo?.id }}
+    </template>
     <template #body>
       <UAlert
         class="mb-4"
@@ -234,5 +236,5 @@ async function confirmar() {
         />
       </div>
     </template>
-  </ModalDialog>
+  </UModal>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type Entidad = 'prestamo' | 'cuota' | 'cliente' | 'tipo' | 'tipoPrestamo' | 'tipoPago' | 'usuario'
+type Entidad = 'prestamo' | 'cuota' | 'cliente' | 'tipo' | 'tipoPrestamo' | 'tipoPago' | 'usuario' | 'solicitud' | 'contrato' | 'transaccion'
 type ColorBadge = 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error' | 'neutral'
 
 const props = withDefaults(defineProps<{
@@ -41,6 +41,25 @@ const MAP: Record<Entidad, Record<string, { color: ColorBadge, label?: string }>
   usuario: {
     activo: { color: 'success' },
     inactivo: { color: 'neutral' }
+  },
+  solicitud: {
+    pendiente: { color: 'warning' },
+    aprobada: { color: 'success' },
+    rechazada: { color: 'error' },
+    convertida: { color: 'info' },
+    expirada: { color: 'neutral' }
+  },
+  contrato: {
+    emitido: { color: 'info' },
+    en_firma: { color: 'warning' },
+    firmado: { color: 'success' },
+    rechazado: { color: 'error' }
+  },
+  transaccion: {
+    pendiente: { color: 'warning' },
+    confirmada: { color: 'success' },
+    fallida: { color: 'error' },
+    expirada: { color: 'neutral' }
   }
 }
 

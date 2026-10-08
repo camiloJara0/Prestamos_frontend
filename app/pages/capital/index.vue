@@ -31,13 +31,13 @@ const paginaActual = ref(1)
 
 const fechaDesde = ref('')
 const fechaHasta = ref('')
-const tipoFiltro = ref('')
+const tipoFiltro = ref('all')
 
 function filtrosHistorial() {
   return {
     desde: fechaDesde.value || undefined,
     hasta: fechaHasta.value || undefined,
-    tipo: tipoFiltro.value || undefined
+    tipo: tipoFiltro.value !== 'all' ? tipoFiltro.value : undefined
   }
 }
 
@@ -74,7 +74,7 @@ function aplicarFiltrosHistorial() {
 function limpiarFiltrosHistorial() {
   fechaDesde.value = ''
   fechaHasta.value = ''
-  tipoFiltro.value = ''
+  tipoFiltro.value = 'all'
   aplicarFiltrosHistorial()
 }
 
@@ -294,7 +294,7 @@ function formatearTipo(tipo: string) {
             v-model="tipoFiltro"
             class="w-44"
             :items="[
-              { label: 'Todos', value: '' },
+              { label: 'Todos', value: 'all' },
               { label: 'Inversión', value: 'inversion' },
               { label: 'Retiro', value: 'retiro' },
               { label: 'Préstamo otorgado', value: 'prestamo_otorgado' },

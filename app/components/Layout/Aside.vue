@@ -1,10 +1,27 @@
 <script setup lang="ts">
+import { useNotificaciones } from '~/composables/domain/useNotificaciones'
+
+interface NavItem {
+  label: string
+  icon: string
+  to: string
+  badge?: number
+  admin?: boolean
+}
+
 const varView = useVarView()
 const auth = useAuthStore()
 
 const route = useRoute()
+const { noLeidas, refrescarNoLeidas } = useNotificaciones()
 
-const navSections = computed(() => [
+onMounted(() => {
+  refrescarNoLeidas()
+  const timer = setInterval(() => refrescarNoLeidas(), 60_000)
+  onUnmounted(() => clearInterval(timer))
+})
+
+const navSections = computed<{ label: string, items: NavItem[] }[]>(() => [
   {
     label: 'Principal',
     items: [
@@ -15,8 +32,10 @@ const navSections = computed(() => [
     label: 'Gestión',
     items: [
       { label: 'Préstamos', icon: 'i-lucide-hand-coins', to: '/prestamos' },
+      { label: 'Solicitudes', icon: 'i-lucide-clipboard-list', to: '/solicitudes' },
       { label: 'Clientes', icon: 'i-lucide-users', to: '/clientes' },
       { label: 'Cobranza', icon: 'i-lucide-trending-up', to: '/cobranza' },
+      { label: 'Notificaciones', icon: 'i-lucide-bell', to: '/notificaciones', badge: noLeidas.value },
       { label: 'Reportes', icon: 'i-lucide-bar-chart-2', to: '/reportes' }
     ]
   },
@@ -26,6 +45,8 @@ const navSections = computed(() => [
         items: [
           { label: 'Capital', icon: 'i-lucide-wallet', to: '/capital', admin: true },
           { label: 'Parámetros', icon: 'i-lucide-settings', to: '/configuracion', admin: true },
+          { label: 'Plantillas', icon: 'i-lucide-layout-template', to: '/plantillas', admin: true },
+          { label: 'Pagos en línea', icon: 'i-lucide-credit-card', to: '/pagos-online', admin: true },
           { label: 'Auditoría', icon: 'i-lucide-shield-check', to: '/auditoria', admin: true },
           { label: 'Tipos de préstamo', icon: 'i-lucide-tags', to: '/tipos-prestamo', admin: true },
           { label: 'Tipos de pago', icon: 'i-lucide-list', to: '/tipos-pago', admin: true },
@@ -122,6 +143,10 @@ async function cerrarSesion() {
               class="nav-label"
             >{{ item.label }}</span>
           </Transition>
+          <span
+            v-if="varView.showAside && item.badge"
+            class="nav-badge"
+          >{{ item.badge > 99 ? '99+' : item.badge }}</span>
           <Transition name="fade-text">
             <span
               v-if="varView.showAside && isActive(item.to)"
@@ -265,6 +290,17 @@ async function cerrarSesion() {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.nav-badge {
+  background: #7c3aed;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .active-dot {

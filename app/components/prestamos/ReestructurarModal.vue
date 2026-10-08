@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { z } from 'zod'
 import type { Prestamo } from '#shared/types/prestamo'
-import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{
   open: boolean
@@ -100,13 +99,16 @@ function confirmar() {
 </script>
 
 <template>
-  <ModalDialog
+  <UModal
     :open="isOpen"
     titulo="Reestructurar préstamo"
     :descripcion="prestamo ? `Préstamo #${prestamo.id}` : undefined"
     ancho="max-w-2xl"
     @update:open="isOpen = $event"
   >
+    <template #title>
+      Reestructurar préstamo — Préstamo #{{ prestamo?.id }}
+    </template>
     <template #body>
       <UAlert
         class="mb-4"
@@ -137,6 +139,7 @@ function confirmar() {
         <UFormField
           label="Nuevo número de cuotas *"
           :error="errores.numero_cuotas"
+          class="w-full"
         >
           <UInput
             v-model="cuotasInput"
@@ -144,6 +147,7 @@ function confirmar() {
             min="1"
             max="120"
             step="1"
+            class="w-full"
           />
         </UFormField>
         <UFormField
@@ -156,6 +160,7 @@ function confirmar() {
             min="0"
             max="100"
             step="0.01"
+            class="w-full"
           />
         </UFormField>
         <UFormField
@@ -222,5 +227,5 @@ function confirmar() {
         />
       </div>
     </template>
-  </ModalDialog>
+  </UModal>
 </template>

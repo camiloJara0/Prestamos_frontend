@@ -17,11 +17,11 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 const paginaActual = ref(1)
 
-const filtroTabla = ref('')
-const filtroOperacion = ref('')
+const filtroTabla = ref('all')
+const filtroOperacion = ref('all')
 
 const tablasDisponibles = [
-  { label: 'Todas las tablas', value: '' },
+  { label: 'Todas las tablas', value: 'all' },
   { label: 'Préstamos', value: 'prestamos' },
   { label: 'Pagos', value: 'pagos' },
   { label: 'Movimientos de capital', value: 'movimientos_capital' },
@@ -33,7 +33,7 @@ const tablasDisponibles = [
 ]
 
 const operacionesDisponibles = [
-  { label: 'Todas las operaciones', value: '' },
+  { label: 'Todas las operaciones', value: 'all' },
   { label: 'Creación (CREATE)', value: 'CREATE' },
   { label: 'Edición (UPDATE)', value: 'UPDATE' },
   { label: 'Eliminación (DELETE)', value: 'DELETE' }
@@ -43,9 +43,9 @@ async function cargar() {
   loading.value = true
   error.value = null
   try {
-    if (filtroTabla.value) {
+    if (filtroTabla.value !== 'all') {
       registros.value = await getAuditoriaPorTabla(filtroTabla.value, paginaActual.value, 25)
-    } else if (filtroOperacion.value) {
+    } else if (filtroOperacion.value !== 'all') {
       registros.value = await getAuditoriaPorOperacion(filtroOperacion.value, paginaActual.value, 25)
     } else {
       registros.value = await getAuditoria(paginaActual.value, 25)
@@ -79,8 +79,8 @@ function aplicarFiltros() {
 }
 
 function limpiarFiltros() {
-  filtroTabla.value = ''
-  filtroOperacion.value = ''
+  filtroTabla.value = 'all'
+  filtroOperacion.value = 'all'
   aplicarFiltros()
 }
 
@@ -134,7 +134,7 @@ const columns = [
             v-model="filtroOperacion"
             :items="operacionesDisponibles"
             class="w-56"
-            :disabled="!!filtroTabla"
+            :disabled="filtroTabla === 'all'"
           />
         </UFormField>
         <UButton

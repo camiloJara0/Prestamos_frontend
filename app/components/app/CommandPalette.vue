@@ -10,12 +10,17 @@ const allItems = [
   { label: 'Crear préstamo', icon: 'i-lucide-plus', to: '/prestamos/nuevo' },
   { label: 'Préstamos', icon: 'i-lucide-hand-coins', to: '/prestamos' },
   { label: 'Registrar pago', icon: 'i-lucide-dollar-sign', to: '/pagos' },
+  { label: 'Solicitudes', icon: 'i-lucide-clipboard-list', to: '/solicitudes' },
+  { label: 'Nueva solicitud', icon: 'i-lucide-file-plus', to: '/solicitudes/nueva' },
   { label: 'Clientes', icon: 'i-lucide-users', to: '/clientes' },
   { label: 'Cobranza', icon: 'i-lucide-phone', to: '/cobranza' },
+  { label: 'Notificaciones', icon: 'i-lucide-bell', to: '/notificaciones' },
   { label: 'Reportes', icon: 'i-lucide-bar-chart-2', to: '/reportes' },
   { label: 'Moras', icon: 'i-lucide-alert-triangle', to: '/moras' },
   { label: 'Capital', icon: 'i-lucide-wallet', to: '/capital' },
   { label: 'Parámetros del sistema', icon: 'i-lucide-settings', to: '/configuracion' },
+  { label: 'Plantillas de mensajes', icon: 'i-lucide-layout-template', to: '/plantillas' },
+  { label: 'Pagos en línea', icon: 'i-lucide-credit-card', to: '/pagos-online' },
   { label: 'Auditoría', icon: 'i-lucide-shield-check', to: '/auditoria' },
   { label: 'Tipos de préstamo', icon: 'i-lucide-tag', to: '/tipos-prestamo' },
   { label: 'Tipos de pago', icon: 'i-lucide-credit-card', to: '/tipos-pago' },
@@ -24,7 +29,7 @@ const allItems = [
 
 const filteredItems = computed(() => {
   return allItems.filter((item) => {
-    if (item.to && !auth.isAdmin && ['/tipos-prestamo', '/tipos-pago', '/capital', '/configuracion', '/auditoria', '/moras'].includes(item.to)) {
+    if (item.to && !auth.isAdmin && ['/tipos-prestamo', '/tipos-pago', '/capital', '/configuracion', '/auditoria', '/moras', '/plantillas', '/pagos-online'].includes(item.to)) {
       return false
     }
     return true

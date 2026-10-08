@@ -12,7 +12,8 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8000'
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8000',
+      vapidPublicKey: process.env.NUXT_PUBLIC_VAPID_PUBLIC_KEY || ''
     }
   },
 
@@ -62,6 +63,7 @@ export default defineNuxtConfig({
       globPatterns: ['**/*.{js,css,html,png,svg,ico,woff,woff2}'],
       navigateFallback: '/',
       navigateFallbackDenylist: [/^\/api/],
+      importScripts: ['push-sw.js'],
       runtimeCaching: [
         {
           urlPattern: /^https?:\/\/localhost:8000\/.*$/i,

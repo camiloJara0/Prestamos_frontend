@@ -1,0 +1,159 @@
+{
+  "rf": "RF-073",
+  "titulo": "Soporte multiempresa",
+  "subtitulo": "Documento de diseño y evaluación",
+  "fecha": "2026-10-08",
+  "decision": "Diseño y evaluación (sin cambios de modelo en esta fase)",
+  "alcance": "Este documento entrega el diseño propuesto y la evaluación de esfuerzo, riesgo e impacto para habilitar multiempresa. No modifica el modelo de datos ni el código en esta fase.",
+  "estado_actual": {
+    "resumen": "La aplicación opera con una única empresa implícita: ninguna tabla lleva clave de empresa y ninguna consulta filtra por empresa.",
+    "lo_que_si_existe": [
+      "Modelo de datos relacional completo sin atributo empresa_id (usuarios, clientes, préstamos, cuotas, pagos, moras, solicitudes, contratos, plantillas, etc.).",
+      "Autenticación JWT con rol (admin/usuario) y auditoría por usuario.",
+      "Configuración del sistema en clave/valor (tasa de mora, intereses, plantillas de mensajes)."
+    ],
+    "lo_que_falta": [
+      "Tabla de empresas con alta, baja y edición.",
+      "Columna empresa_id en todas las tablas con datos de negocio.",
+      "Filtro obligatorio por empresa activa en todas las consultas de servidor.",
+      "Rol de administrador de plataforma con conmutador de empresa auditado.",
+      "Aislamiento en servidor: la interfaz no puede ser la única barrera."
+    ],
+    "tablas_afectadas_por_tipo": {
+      "con_empresa_id_directa": [
+        "usuarios",
+        "clientes",
+        "tipos_prestamo",
+        "tipos_pago",
+        "prestamos",
+        "prestamos_cuota",
+        "pagos",
+        "moras",
+        "solicitudes_prestamo",
+        "contratos",
+        "plantillas_mensaje",
+        "notificaciones",
+        "transacciones_pasarela",
+        "metodos_pago_prestamista",
+        "configuracion_sistema",
+        "auditoria"
+      ],
+      "derivadas_via_prestamo_o_cliente": [
+        "prestamos_reestructuracion",
+        "movimientos_capital",
+        "envios_mensaje",
+        "suscripciones_push"
+      ],
+      "sin_empresa_id": [
+        "roles",
+        "tipos_movimiento (catálogo técnico)",
+        "empresas (nueva)"
+      ]
+    }
+  },
+  "diseno_propuesto": {
+    "modelo": [
+      {
+        "tabla": "empresas",
+        "campos": [
+          "id (PK)",
+          "nombre",
+          "rif_o_nit (UNIQUE)",
+          "telefono",
+          "correo",
+          "direccion",
+          "logo_url",
+          "estado (activo/inactivo)",
+          "created_at"
+        ],
+        "notas": "Registro maestro; solo el administrador de plataforma la crea."
+      },
+      {
+        "tabla": "usuarios",
+        "cambio": [
+          "empresa_id (FK -> empresas, NOT NULL, con default de la empresa del sistema)",
+          "rol_extendido: se mantiene admin/usuario y se agrega platform_admin (o se modela como flag es_admin_plataforma) para quien administra empresas"
+        ]
+      },
+      {
+        "tabla": "tablas de negocio",
+        "cambio": "Columna empresa_id (FK -> empresas, NOT NULL, índice compuesto (empresa_id, id) donde aporte)."
+      }
+    ],
+    "aislamiento_en_servidor": [
+      "get_db() o una capa de repositorio inyecta la empresa activa (del JWT) y toda consulta la aplica automáticamente: SELECT/INSERT/UPDATE/DELETE con filtro empresa_id.",
+      "Todo endpoint recibe la empresa del token, nunca del cuerpo de la petición; ignorar empresa_id enviado por el cliente.",
+      "Scripts y scheduler (recordatorios, moras, respaldos) procesan empresa por empresa.",
+      "Respuestas de error no filtran datos de otras empresas (404 en lugar de 403 al no existir en la empresa activa)."
+    ],
+    "interfaz": [
+      "Selector de empresa en el encabezado solo visible para platform_admin.",
+      "Al cambiar de empresa se audita el evento (usuario, empresa origen, empresa destino, IP, fecha) y se recarga el contexto.",
+      "El nombre de la empresa aparece en encabezado, reportes y recibos."
+    ],
+    "migracion_por_etapas": [
+      "Etapa 1: crear tabla empresas, crear empresa por defecto y backfill empresa_id en todas las tablas con la empresa por defecto.",
+      "Etapa 2: volver empresa_id NOT NULL + índices + filtros automáticos en repositorio.",
+      "Etapa 3: endpoints de administración de empresas y conmutador con auditoría.",
+      "Etapa 4: verificación de aislamiento con pruebas (crear datos en empresa A y comprobar invisibilidad desde empresa B)."
+    ]
+  },
+  "evaluacion": {
+    "esfuerzo_estimado": {
+      "backend_modelo_y_migracion": "3-4 días",
+      "backend_aislamiento_repositorio_y_endpoints": "5-7 días",
+      "frontend_selector_y_contexto": "2-3 días",
+      "pruebas_de_aislamiento_y_regresion": "3-4 días",
+      "total_estimado": "13-18 días persona",
+      "prioridad_orden": "Media (según catálogo) — se recomienda postergar hasta estabilizar RF-074 y RF-075"
+    },
+    "riesgos": [
+      {
+        "riesgo": "Omisión de filtro en una consulta (fuga de datos entre empresas)",
+        "impacto": "Alto",
+        "mitigacion": "Filtro automático en la capa de repositorio + pruebas de aislamiento obligatorias en CI."
+      },
+      {
+        "riesgo": "Migración de datos existentes con empresa_id NOT NULL",
+        "impacto": "Medio",
+        "mitigacion": "Backfill con empresa por defecto antes del NOT NULL; respaldo previo (RF-075)."
+      },
+      {
+        "riesgo": "Rendimiento con índices compuestos en tablas grandes",
+        "impacto": "Medio",
+        "mitigacion": "Índices (empresa_id, ...) medidos con volumen real antes de liberar."
+      },
+      {
+        "riesgo": "Conflictos de claves naturales (cédula de cliente, RIF) entre empresas",
+        "impacto": "Medio",
+        "mitigacion": "Restricciones únicas compuestas (empresa_id, cedula/rif)."
+      }
+    ],
+    "dependencias": [
+      "RF-009 (roles y permisos): definir platform_admin dentro de la matriz de roles.",
+      "RF-074 (seguridad de plataforma): cabeceras y CSP como base del despliegue multiempresa.",
+      "RF-075 (respaldo): respaldo previo a la migración de esquema."
+    ],
+    "impacto_en_indicadores": "Habilita el indicador de expansión 'escalar a más de un operador sin duplicar instalaciones'; no afecta los indicadores de la Fase 3 (embudo, notificaciones, pagos/firma piloto).",
+    "recomendacion": "Aprobar el diseño y programar la implementación como fase posterior; mantener RF-073 como Parcial (diseño entregado, implementación pendiente)."
+  },
+  "criterios_de_aceptacion_y_diseno": [
+    {
+      "criterio": "Cada operación se ejecuta dentro de la empresa activa del usuario; los datos de una empresa nunca son visibles desde otra.",
+      "diseno": "empresa_id desde el JWT aplicado automáticamente en la capa de repositorio."
+    },
+    {
+      "criterio": "El administrador de plataforma puede cambiar de empresa con auditoría.",
+      "diseno": "Selector restringido a platform_admin + registro en auditoria (origen, destino, IP, fecha)."
+    },
+    {
+      "criterio": "El aislamiento se aplica en servidor, no solo en la interfaz.",
+      "diseno": "Filtro obligatorio en consultas y regla de ignorar empresa_id del cliente."
+    }
+  ],
+  "trazabilidad": {
+    "fuente_criterios": "documentacion/_build/gen_srs.py (definición RF-073)",
+    "decision_de_alcance": "Usuario — Fase 3: diseño y evaluación, sin tocar modelo de datos",
+    "estado_en_catalogo": "Parcial"
+  }
+}

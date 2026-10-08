@@ -97,27 +97,27 @@
  "RF-020": {
   "nombre": "Registro de solicitud",
   "prioridad": "Alta",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-021": {
   "nombre": "Flujo de evaluación y decisión",
   "prioridad": "Alta",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-022": {
   "nombre": "Conversión de solicitud en préstamo",
   "prioridad": "Alta",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-023": {
   "nombre": "Notificación del estado de la solicitud",
   "prioridad": "Media",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-024": {
   "nombre": "Permisos del módulo",
   "prioridad": "Alta",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-025": {
   "nombre": "Creación de préstamo con cálculo financiero",
@@ -297,42 +297,42 @@
  "RF-060": {
   "nombre": "Notificaciones web push",
   "prioridad": "Alta",
-  "estado": "Parcial"
+  "estado": "Completada"
  },
  "RF-061": {
   "nombre": "Notificaciones por correo",
   "prioridad": "Alta",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-062": {
   "nombre": "Notificaciones por texto y mensajería",
   "prioridad": "Media",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-063": {
   "nombre": "Plantillas de mensajes",
   "prioridad": "Media",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-064": {
   "nombre": "Pasarela de pago",
   "prioridad": "Media",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-065": {
   "nombre": "Scoring y buró de crédito",
   "prioridad": "Media",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-066": {
   "nombre": "Firma electrónica de contratos",
   "prioridad": "Media",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-067": {
   "nombre": "Importación de extractos bancarios",
   "prioridad": "Media",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-068": {
   "nombre": "Catálogo de tipos de préstamo",
@@ -362,7 +362,7 @@
  "RF-073": {
   "nombre": "Multiempresa",
   "prioridad": "Media",
-  "estado": "Pendiente"
+  "estado": "Parcial"
  },
  "RF-074": {
   "nombre": "Seguridad de la plataforma",
