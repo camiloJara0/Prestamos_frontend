@@ -1,4 +1,4 @@
-import { agregarMeses, toFechaInput } from './fecha'
+import { fechaVencimientoCuota, toFechaInput } from './fecha'
 
 export type EstadoCuotaCalculada = 'pendiente' | 'pagado' | 'vencido' | 'parcial'
 
@@ -58,8 +58,10 @@ export function calcularCuotas(params: {
   interes_total: number
   numero_cuotas: number
   fecha_prestamo: string
+  intervalo_pago?: string
+  intervalo_dias?: number | null
 }): CuotaCalculada[] {
-  const { capital_prestado, interes_total, numero_cuotas, fecha_prestamo } = params
+  const { capital_prestado, interes_total, numero_cuotas, fecha_prestamo, intervalo_pago, intervalo_dias } = params
   const capitalPorCuota = redondear(capital_prestado / numero_cuotas)
   const interesPorCuota = redondear(interes_total / numero_cuotas)
   const valor_cuota = redondear((capital_prestado + interes_total) / numero_cuotas)
@@ -68,7 +70,7 @@ export function calcularCuotas(params: {
   for (let i = 1; i <= numero_cuotas; i++) {
     cuotas.push({
       numero_cuota: i,
-      fecha_vencimiento: toFechaInput(agregarMeses(fecha_prestamo, i)),
+      fecha_vencimiento: toFechaInput(fechaVencimientoCuota(fecha_prestamo, i, intervalo_pago, intervalo_dias)),
       valor_cuota,
       capital: capitalPorCuota,
       interes: interesPorCuota,
@@ -86,8 +88,31 @@ export function validarCuadrePago(desglose: DesglosePago): { valido: boolean, di
   return { valido: diferencia <= 0.01, diferencia }
 }
 
-export function topePago(valorCuota: number, mora = 0): number {
-  return valorCuota + mora + 0.01
+export interface AbonosCuota {
+  capital: number
+  interes: number
+  mora: number
+  total: number
+}
+
+export function topePago(valorCuota: number, mora = 0, abonosPrevios = 0): number {
+  return Math.max(redondear(valorCuota + mora - abonosPrevios), 0) + 0.01
+}
+
+/**
+ * Montos de una cuota que quedan por cubrir tras abonos previos no devueltos.
+ * El total coincide con el tope de pago (valor de cuota + mora - abonos).
+ */
+export function restantesCuota(
+  cuota: { capital: number, interes: number, mora: number, valor_cuota: number },
+  previos: AbonosCuota
+): AbonosCuota {
+  return {
+    capital: Math.max(redondear(cuota.capital - previos.capital), 0),
+    interes: Math.max(redondear(cuota.interes - previos.interes), 0),
+    mora: Math.max(redondear(cuota.mora - previos.mora), 0),
+    total: Math.max(redondear(cuota.valor_cuota + cuota.mora - previos.total), 0)
+  }
 }
 
 export function sugerirDesglosePago(params: {

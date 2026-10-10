@@ -70,9 +70,15 @@ const cuotasPreview = computed(() => {
     capital_prestado: form.capital_prestado as number,
     interes_total: calculo.value.interes_total,
     numero_cuotas: form.numero_cuotas as number,
-    fecha_prestamo: form.fecha_prestamo
+    fecha_prestamo: form.fecha_prestamo,
+    intervalo_pago: tipoSeleccionado.value?.intervalo_pago,
+    intervalo_dias: tipoSeleccionado.value?.intervalo_dias
   })
 })
+
+const tipoSeleccionado = computed(() =>
+  props.tiposPrestamo.find(t => t.id === form.tipo_prestamo_id)
+)
 
 const capitalInput = computed({
   get: () => form.capital_prestado != null ? String(form.capital_prestado) : '',
@@ -273,8 +279,16 @@ defineExpose({ submit, validar, form })
       v-if="calculo"
       class="rounded-xl border border-primary-500/20 p-4 bg-primary-500/5"
     >
-      <h4 class="font-semibold text-sm mb-3">
+      <h4 class="font-semibold text-sm mb-3 flex items-center gap-2">
         Resumen del préstamo
+        <UBadge
+          v-if="tipoSeleccionado"
+          color="info"
+          variant="subtle"
+          size="sm"
+        >
+          Cobro {{ etiquetaFrecuencia(tipoSeleccionado.intervalo_pago, tipoSeleccionado.intervalo_dias).toLowerCase() }}
+        </UBadge>
       </h4>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
         <div>

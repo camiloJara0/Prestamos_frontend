@@ -1,0 +1,903 @@
+{
+  "titulo": "Análisis, validación y diseño de 6 nuevos requerimientos",
+  "fecha": "2026-10-10",
+  "version": "1.0",
+  "estado": "Propuesta para revisión con Product Owner",
+  "fuentes": [
+    "PLAN_NUEVOS_MODULOS.md (2026-09-23)",
+    "documentacion/_build/rf_catalog.json (75 RF: 69 Completada, 3 Parcial, 3 Pendiente)",
+    "Código backend Prestamos (FastAPI + SQLAlchemy): app/models, app/services, app/routes",
+    "Código frontend loan-soft-frontend (Nuxt 4 + Nuxt UI 4): app/pages, app/components",
+    "Investigación externa: Apache Fineract (Advanced Payment Allocation), Mifos X (interest recalculation y reschedule strategies), regulación BSP de microfinanzas (amortización diaria/semanal/quincenal/mensual)"
+  ],
+  "decisiones_product_owner": [
+    {
+      "id": "DP-1",
+      "aplica_a": "R1",
+      "decision": "Mantener el porcentaje de interés como tasa POR CUOTA sin escalar con la frecuencia; los intervalos de cobro solo cambian las fechas de vencimiento. interes_total = capital * (porcentaje/100) * numero_cuotas se mantiene intacto."
+    },
+    {
+      "id": "DP-2",
+      "aplica_a": "R3",
+      "decision": "La semántica completa de pago parcial NO está confirmada con el Product Owner. Alcance inmediato aprobado: implementar desde el frontend, en el pago de cuota, botones directos de 'Pagar solo interés' y 'Pagar solo cuota'. El diseño de la semántica completa (alternativas A/B/C) queda documentado y pendiente de decisión."
+    },
+    {
+      "id": "DP-3",
+      "aplica_a": "entregable",
+      "decision": "Formato JSON en documentacion/_build/ (convención del repositorio)."
+    }
+  ],
+  "estado_actual_del_sistema": {
+    "ya_implementado_relevante": [
+      "Préstamos con plan de amortización plano: interes_total = capital * % * cuotas; cuotas con fecha_vencimiento = hoy + relativedelta(months=i) en crear, renovar y reestructurar (app/services/prestamo.py).",
+      "Pagos con desglose capital/interes/mora, estado de cuota 'parcial' cuando total_abonado < valor_cuota, devolución de pagos y recibo con referencia única (app/services/pago.py).",
+      "Mora diaria con días de gracia y caso especial 'parcial con interés cubierto' (app/services/mora.py).",
+      "Reportes existentes: ganancias, pérdidas, cobranza (agrupado por día con desglose capital/interés/mora) y cartera, con exportación Excel/PDF (app/services/reporte.py, app/routes/reporte.py).",
+      "Módulo de plantillas de mensajes por canal con motor de variables {{var}}, plantillas por defecto, CRUD, previsualización y registro de envíos en envios_mensaje (RF-061/062/063).",
+      "Scheduler diario con recordatorios de vencimiento (3 días y 1 día) por push a admins y correo/SMS al cliente (app/services/scheduler.py).",
+      "Notificaciones internas con bandeja, badge en sidebar y endpoint de próximos vencimientos (GET /notificacion/proximos-vencimientos).",
+      "Panel admin de solicitudes completo: alta, decisión, conversión a préstamo, scoring, contratos y firma (RF-020..024, RF-065, RF-066).",
+      "Middlewares de auth nombrados (auth, admin, guest): las páginas son públicas si no declaran middleware."
+    ],
+    "gaps_principales": [
+      "TipoPrestamo no tiene campo de periodicidad; no existe helper de fechas por intervalo.",
+      "No existe reporte de pagos agrupado por método de pago (conciliación de caja).",
+      "UI de pago no habilita cuotas 'parcial' ni 'vencido', el tope no descuenta abonos previos y no hay botones de pago rápido; el backend no valida excesos.",
+      "La mensajería solo cubre 4 eventos (recordatorio_vencimiento, prestamo_creado, password_cambiada, solicitud_decidida); no hay métricas de entrega ni disparo por pago/mora/bienvenida.",
+      "No existe módulo de agenda (ni tablas, ni endpoints, ni página).",
+      "No existe página pública de simulación ni endpoints públicos (GET /planes-prestamo, GET /solicitudes/simular, POST /solicitudes sin auth)."
+    ]
+  },
+  "requerimientos": [
+    {
+      "id": "R1",
+      "rf_propuesto": "RF-076",
+      "nombre": "Intervalos de cobro en tipos de préstamo",
+      "descripcion": "Que los tipos de préstamo puedan definir intervalos de cobro (mensual, quincenal, bimestral o personalizado en días) para que el sistema genere fechas de vencimiento correctas según la periodicidad pactada.",
+      "prioridad_recomendada": "Máxima",
+      "solape_con_plan_nuevos_modulos": "No aparece en el PLAN. Es un prerrequisito de calidad para el Módulo 4 (Simulador, fecha de primera cuota) y complementa el Módulo 2 (Agenda, eventos de cuota).",
+      "estado_actual": "TipoPrestamo solo tiene nombre, descripcion, interes_mensual, max_cuotas y estado. La generación de fechas usa relativedelta(months=i) en 3 puntos (crear_prestamo línea 85, renovar_prestamo línea 255, reestructurar_prestamo). El contrato de texto hardcodeado dice 'cuotas mensuales' (app/services/contratos.py línea 64). El scheduler de recordatorios, la mora y los reportes usan fecha_vencimiento y son independientes de la frecuencia.",
+      "decision_vinculada": "DP-1: la tasa se mantiene POR CUOTA; solo cambian fechas.",
+      "dependencias": [
+        "Ninguna bloqueante.",
+        "Debe construirse ANTES de R6 (simulador muestra fecha de primera cuota) y es recomendable antes de R5 (agenda auto-genera eventos de cuotas)."
+      ],
+      "impactos": {
+        "backend": [
+          "app/models/models.py: agregar a TipoPrestamo intervalo_pago (Enum: mensual|quincenal|bimestral|personalizado, default mensual) e intervalo_dias (Integer, nullable).",
+          "app/schemas/tipo_prestamo.py: nuevos campos opcionales en TipoPrestamoBase/Out.",
+          "app/services/prestamo.py: helper _fecha_vencimiento(fecha_base, numero_cuota, intervalo, dias) y su uso en crear_prestamo, renovar_prestamo y reestructurar_prestamo.",
+          "app/services/contratos.py: texto 'cuotas mensuales' dinámico según intervalo (líneas 64 y 111).",
+          "app/services/tipo_prestamo.py: aceptar y validar los nuevos campos (intervalo personalizado exige intervalo_dias >= 1)."
+        ],
+        "frontend": [
+          "shared/types/tipo_prestamo.ts: nuevos campos.",
+          "app/components/tipos/TipoPrestamoForm.vue: selector de intervalo (mensual/quincenal/bimestral/personalizado) + input de días cuando es personalizado.",
+          "app/pages/tipos-prestamo/index.vue: columna o badge con la frecuencia.",
+          "app/components/prestamos/PrestamoForm.vue: mostrar la frecuencia heredada del tipo y previsualizar las primeras fechas de vencimiento antes de crear el préstamo.",
+          "app/utils/calculadoraPrestamo.ts: calcularCuotas hoy usa agregarMeses; debe respetar el intervalo del tipo (o recibirlo por parámetro) para que la vista previa coincida con el backend.",
+          "app/pages/prestamos/[id].vue / PrestamoTabs: indicar la frecuencia del préstamo (etiqueta o columna)."
+        ],
+        "datos_y_migracion": [
+          "ALTER TABLE tipos_prestamo ADD intervalo_pago ENUM(...) DEFAULT 'mensual', ADD intervalo_dias INT NULL (MySQL con XAMPP apagado: documentar pasos de migración; en verificación usar SQLite con create_all).",
+          "Tipos existentes quedan en 'mensual' por defecto; NO se recalculan fechas de préstamos ya generados."
+        ]
+      },
+      "riesgos": [
+        "Regresión del cálculo mensual: relativedelta(months=i) es calendario real (ene-31 + 1 mes puede desplazar); el caso 'mensual' debe comportarse idéntico a hoy.",
+        "Renovaciones y reestructuraciones si no heredan el intervalo generan calendarios inconsistentes.",
+        "Contrato con texto hardcodeado quedaría mintiendo sobre la frecuencia pactada.",
+        "La vista previa del frontend divergiendo del backend generaría confianza cero en la simulación (R6).",
+        "Préstamos antiguos con fechas ya escritas: cualquier recálculo retroactivo rompería reportes y moras."
+      ],
+      "casos_de_uso_afectados": [
+        "Crear préstamo (generación del plan de amortización).",
+        "Renovar préstamo.",
+        "Reestructurar préstamo.",
+        "Ajustar capital (recalcula valores de cuotas; fechas no deben cambiar).",
+        "Generación de contrato y cláusula de pago.",
+        "Alta de solicitud / conversión a préstamo (hereda cálculo).",
+        "No afectan: mora (diaria sobre fecha_vencimiento), recordatorios (por fecha), reportes (por fecha), pagos."
+      ],
+      "requerimientos_adicionales": [
+        "Definir redondeo de días: quincenal = 15 días naturales exactos (no mes quincenal del calendario).",
+        "Préstamo hereda intervalo al momento de crearlo (copiar campo o leer del tipo; recomienda leer del tipo con snapshot en el préstamo para blindar renovaciones futuras).",
+        "Documentar en el manual de usuario que el interés NO escala con la frecuencia (DP-1).",
+        "Registrar RF-076 en rf_catalog.json con estado Pendiente al iniciar la fase."
+      ],
+      "historias_de_usuario": [
+        {
+          "id": "HU-1.1",
+          "como": "admin del sistema",
+          "quiero": "definir el intervalo de cobro (mensual, quincenal, bimestral o personalizado en días) en el tipo de préstamo",
+          "para": "que el sistema genere fechas de vencimiento según lo pactado con el cliente"
+        },
+        {
+          "id": "HU-1.2",
+          "como": "admin del sistema",
+          "quiero": "ver la frecuencia y una previsualización de las primeras fechas de vencimiento al crear un préstamo",
+          "para": "verificar el calendario antes de confirmar la operación"
+        },
+        {
+          "id": "HU-1.3",
+          "como": "admin del sistema",
+          "quiero": "que el contrato refleje la frecuencia real de cobro",
+          "para": "que el documento firmado corresponda a la obligación pactada"
+        },
+        {
+          "id": "HU-1.4",
+          "como": "cliente del prestamista",
+          "quiero": "recibir mis recibos y recordatorios con las fechas correctas de mi frecuencia de pago",
+          "para": "saber exactamente cuándo debo pagar"
+        }
+      ],
+      "criterios_de_aceptacion": [
+        "CA-R1-1: Un tipo con intervalo quincenal genera cuotas cada 15 días naturales desde la fecha del préstamo (fecha_prestamo + 15*i).",
+        "CA-R1-2: Un tipo con intervalo personalizado de N días genera fecha_prestamo + N*i por cuota.",
+        "CA-R1-3: El intervalo bimestral genera fecha_prestamo + 2*i meses (relativedelta).",
+        "CA-R1-4: El intervalo mensual genera exactamente las mismas fechas que hoy (prueba de regresión con préstamos de ejemplo).",
+        "CA-R1-5: El interés total, el monto total y el valor de la cuota NO cambian respecto al comportamiento actual para cualquier intervalo (DP-1).",
+        "CA-R1-6: Renovar o reestructurar un préstamo respeta el intervalo del tipo para las cuotas nuevas.",
+        "CA-R1-7: El contrato muestra la frecuencia real (ej: 'cuotas quincenales') en lugar de 'cuotas mensuales'.",
+        "CA-R1-8: Los préstamos existentes conservan sus fechas; no hay recalculo retroactivo.",
+        "CA-R1-9: El tipo con intervalo personalizado sin intervalo_dias es rechazado con mensaje claro (400).",
+        "CA-R1-10: typecheck, lint y tests del frontend pasan; compilación backend y tests de creación de cuotas pasan."
+      ],
+      "comportamiento": {
+        "admin": "Configura la frecuencia en el tipo de préstamo; al crear, renovar o reestructurar ve la frecuencia heredada y una previsualización del calendario; el contrato saliente refleja la periodicidad correcta.",
+        "usuario_final": "No configura nada; recibe cuotas, recibos y recordatorios con fechas acordes a la periodicidad de su préstamo (quincenal si así se firmó)."
+      },
+      "plan_implementacion": {
+        "flujo_funcional": [
+          "1. Admin crea/edita un tipo de préstamo y elige el intervalo de cobro (y días si es personalizado).",
+          "2. El backend valida y persiste intervalo_pago + intervalo_dias.",
+          "3. Al crear un préstamo, el form muestra la frecuencia del tipo y previsualiza las primeras fechas con el mismo helper de cálculo.",
+          "4. El backend genera las cuotas con _fecha_vencimiento según el intervalo.",
+          "5. Renovación/reestructuración usan el mismo helper.",
+          "6. El contrato se redacta con la frecuencia dinámica.",
+          "7. El resto del sistema (mora, recordatorios, reportes, agenda) opera sobre fecha_vencimiento sin cambios."
+        ],
+        "fases": [
+          {
+            "id": "F1.1",
+            "descripcion": "Modelo, schemas, validaciones y migración (campos en TipoPrestamo).",
+            "archivos": ["app/models/models.py", "app/schemas/tipo_prestamo.py", "app/services/tipo_prestamo.py"]
+          },
+          {
+            "id": "F1.2",
+            "descripcion": "Helper de fechas y su uso en crear/renovar/reestructurar + texto dinámico de contrato.",
+            "archivos": ["app/services/prestamo.py", "app/services/contratos.py"]
+          },
+          {
+            "id": "F1.3",
+            "descripcion": "UI: form de tipo, previsualización de calendario en PrestamoForm, etiquetas de frecuencia.",
+            "archivos": ["shared/types/tipo_prestamo.ts", "app/components/tipos/TipoPrestamoForm.vue", "app/components/prestamos/PrestamoForm.vue", "app/utils/calculadoraPrestamo.ts", "app/pages/tipos-prestamo/index.vue"]
+          },
+          {
+            "id": "F1.4",
+            "descripcion": "Verificación: pruebas unitarias de generación de fechas por intervalo (4 casos), regresión mensual, typecheck/lint/tests/build.",
+            "archivos": ["tests backend de prestamo service", "pnpm typecheck|lint|test|build"]
+          }
+        ],
+        "criterios_de_aceptacion": ["CA-R1-1", "CA-R1-2", "CA-R1-3", "CA-R1-4", "CA-R1-5", "CA-R1-6", "CA-R1-7", "CA-R1-8", "CA-R1-9", "CA-R1-10"],
+        "riesgos": ["Regresión del cálculo mensual (mitigado con prueba de regresión).", "Vista previa divergente del backend (mitigado compartiendo la lógica o replicándola con pruebas cruzadas)."],
+        "dependencias": ["Ninguna externa. Debe preceder a R6 y conviene preceder a R5."]
+      }
+    },
+    {
+      "id": "R2",
+      "rf_propuesto": "RF-077",
+      "nombre": "Reporte de pagos para conciliación de caja",
+      "descripcion": "Reporte de los pagos recibidos en un rango de fechas agrupado por método de pago (tipo de pago), con detalle por transacción y totales, exportable, para conciliar la caja de cada canal de cobro.",
+      "prioridad_recomendada": "Alta",
+      "solape_con_plan_nuevos_modulos": "No aparece en el PLAN. Extiende el módulo de Reportes existente (RF-047/RF-053/RF-054).",
+      "estado_actual": "reporte.py expone ganancias, pérdidas, cobranza y cartera con exportación Excel/PDF por switch exportar_excel(db, tipo, desde, hasta). El reporte de cobranza ya agrupa cobros por día con desglose capital/interés/mora y excluye pagos devueltos, pero NO agrupa por método de pago. Cada Pago tiene tipo_pago_id (tipos de pago configurables en /tipos-pago) y referencia_recibo única.",
+      "dependencias": [
+        "Ninguna bloqueante; requiere solo los módulos de pagos y tipos de pago ya existentes.",
+        "Puede desarrollarse en paralelo a R1 y R3.",
+        "R3 (pago parcial) puede añadir pagos con desglose parcial; el reporte ya debe contemplarlos (agrupa por valor_pagado)."
+      ],
+      "impactos": {
+        "backend": [
+          "app/services/reporte.py: nueva función get_reporte_pagos(db, desde, hasta, tipo_pago_id=None) con: totales por tipo de pago (cantidad y monto, desglose capital/interés/mora), total general, detalle de transacciones (fecha, referencia_recibo, cliente, préstamo, cuota, tipo de pago, montos), exclusión de estado_pago='devuelto' y apartado opcional de devueltos.",
+          "app/services/reporte.py: extender exportar_excel y exportar_pdf con el caso 'pagos' (mismo estilo visual: títulos morados, encabezados, montos).",
+          "app/routes/reporte.py: GET /reportes/pagos, GET /reportes/pagos/excel, GET /reportes/pagos/pdf (con auth get_current_user como el resto)."
+        ],
+        "frontend": [
+          "shared/types/reporte.ts (o where the report types live): tipo ReportePagos con totales_por_metodo, detalle y periodo.",
+          "app/services/api/reporte.ts: getPagos, getPagosExcel, getPagosPdf.",
+          "app/pages/reportes/index.vue: nueva pestaña 'Pagos' (tipo TabActiva + pestaña) con selector de rango de fechas (mismo patrón que cartera/cobranza), tabla de totales por método, tabla de detalle, botones Excel/PDF."
+        ],
+        "datos_y_migracion": ["Sin cambios de esquema."]
+      },
+      "riesgos": [
+        "Pagos devueltos incluidos por error des cuadran la caja (mitigado: excluir estado_pago='devuelto' y mostrarlos aparte).",
+        "fecha_pago incluye hora: usar func.date(Pago.fecha_pago) como hace get_reporte_cobranza.",
+        "Performance con muchos pagos: agregación con GROUP BY en SQL, no en Python.",
+        "Interacción futura con pagos sin cuota_id (hoy no existen; el diseño tolera cuota_id nulo)."
+      ],
+      "casos_de_uso_afectados": [
+        "Cierre diario/semanal de caja por canal (efectivo, Nequi, Daviplata, transferencia).",
+        "Conciliación de extracto bancario contra pagos registrados (módulo conciliación existente).",
+        "Verificación de pagos en línea de la pasarela."
+      ],
+      "requerimientos_adicionales": [
+        "Decidir si el total general incluye o excluye mora (recomendado: incluir con columna propia).",
+        "Filtro opcional por un tipo de pago específico (para conciliar un solo canal).",
+        "Registrar RF-077 en rf_catalog.json."
+      ],
+      "historias_de_usuario": [
+        {
+          "id": "HU-2.1",
+          "como": "admin del sistema",
+          "quiero": "ver los pagos de un período agrupados por método de pago con totales",
+          "para": "conciliar el dinero recibido por cada canal de cobro"
+        },
+        {
+          "id": "HU-2.2",
+          "como": "admin del sistema",
+          "quiero": "exportar el reporte y su detalle a Excel y PDF",
+          "para": "adjuntarlos al cierre de caja y a la auditoría interna"
+        },
+        {
+          "id": "HU-2.3",
+          "como": "admin del sistema",
+          "quiero": "que los pagos devueltos se excluyan de los totales (y aparezcan identificados aparte)",
+          "para": "que los montos concilien con el dinero realmente disponible"
+        }
+      ],
+      "criterios_de_aceptacion": [
+        "CA-R2-1: GET /reportes/pagos?desde=&hasta= retorna totales por tipo de pago con cantidad, capital, interés, mora y total.",
+        "CA-R2-2: Incluye detalle por transacción con referencia_recibo, cliente, préstamo, cuota, método y montos.",
+        "CA-R2-3: Los pagos con estado 'devuelto' no suman en los totales.",
+        "CA-R2-4: Sin pagos en el periodo retorna nota 'Sin cobros registrados en el periodo seleccionado.' (patrón existente).",
+        "CA-R2-5: Los endpoints Excel y PDF exportan el reporte con el estilo visual de los reportes existentes.",
+        "CA-R2-6: La pestaña Pagos del frontend muestra el rango de fechas, la tabla de totales por método, el detalle y los botones de exportación.",
+        "CA-R2-7: Los endpoints exigen autenticación (401 sin token).",
+        "CA-R2-8: typecheck, lint y tests del frontend; compilación y tests del backend pasan."
+      ],
+      "comportamiento": {
+        "admin": "Abre Reportes > Pagos, elige rango de fechas (y método opcional), ve cuánto entro por cada canal con desglose, exporta Excel/PDF y cuadra contra caja/extracto.",
+        "usuario_final": "No aplica (es un reporte interno). El cliente solo ve su recibo con referencia, que es lo que permite rastrear su transacción en el reporte."
+      },
+      "plan_implementacion": {
+        "flujo_funcional": [
+          "1. Admin selecciona rango de fechas y (opcionalmente) un método de pago.",
+          "2. El backend consulta pagos confirmados no devueltos del rango.",
+          "3. Agrupa por tipo de pago y calcula totales y total general.",
+          "4. Retorna también el detalle ordenado por fecha.",
+          "5. Frontend renderiza tablas y permite exportar Excel/PDF.",
+          "6. El admin compara los totales por canal contra su caja física o extracto."
+        ],
+        "fases": [
+          {
+            "id": "F2.1",
+            "descripcion": "Servicio get_reporte_pagos + endpoints JSON.",
+            "archivos": ["app/services/reporte.py", "app/routes/reporte.py"]
+          },
+          {
+            "id": "F2.2",
+            "descripcion": "Exportación Excel y PDF del nuevo reporte.",
+            "archivos": ["app/services/reporte.py (exportar_excel/exportar_pdf)"]
+          },
+          {
+            "id": "F2.3",
+            "descripcion": "Frontend: types, servicio y pestaña Pagos en reportes.",
+            "archivos": ["shared/types", "app/services/api/reporte.ts", "app/pages/reportes/index.vue"]
+          },
+          {
+            "id": "F2.4",
+            "descripcion": "Verificación: pruebas del endpoint (vacío, con datos, con devueltos), typecheck/lint/tests/build.",
+            "archivos": ["tests backend reportes", "comandos de verificación frontend"]
+          }
+        ],
+        "criterios_de_aceptacion": ["CA-R2-1", "CA-R2-2", "CA-R2-3", "CA-R2-4", "CA-R2-5", "CA-R2-6", "CA-R2-7", "CA-R2-8"],
+        "riesgos": ["Des cuadre por pagos devueltos no excluidos (mitigado en CA-R2-3)."],
+        "dependencias": ["Ninguna; puede ir en paralelo con R1."]
+      }
+    },
+    {
+      "id": "R3",
+      "rf_propuesto": "RF-078",
+      "nombre": "Pago parcial de capital o intereses",
+      "descripcion": "Registrar pagos que cubran solo intereses, solo capital o una combinación, definiendo cómo afectan el plan de amortización, las cuotas futuras, el cálculo de intereses y el estado de mora. Alcance inmediato según DP-2: botones directos de 'Pagar solo interés' y 'Pagar solo cuota' en el frontend de pago de cuota.",
+      "prioridad_recomendada": "Máxima (alcance inmediato) / Alta (diseño completo, pendiente PO)",
+      "solape_con_plan_nuevos_modulos": "No aparece en el PLAN. El Módulo 1 (Estadísticas de Cliente) lee pagos y se beneficiaría de estados de cuota consistentes.",
+      "estado_actual": "El backend YA permite pagos parciales: desglose capital/interés/mora validado (suma debe igualar valor_pagado), cuota pasa a estado 'parcial' cuando total_abonado < valor_cuota, saldo_pendiente del préstamo baja por capital+interes, devoluciones soportadas y mora con caso especial 'parcial con interés cubierto'. Brechas concretas encontradas: (1) PrestamoTabs.vue deshabilita el botón 'Pagar' si estado !== 'pendiente', por lo que una cuota 'parcial' o 'vencido' no se puede pagar; (2) PagoForm solo lista cuotas 'pendiente'; (3) topePago(valor_cuota, mora) no descuenta abonos previos; (4) sugerirDesglosePago asigna primero capital (la práctica estándar aplica mora, luego interés, luego capital); (5) el backend no valida que el pago no exceda el saldo real de la cuota; (6) la mora se calcula sobre valor_cuota completo, no sobre el saldo pendiente.",
+      "decision_vinculada": "DP-2: semántica completa pendiente de PO; alcance inmediato = botones frontend.",
+      "dependencias": [
+        "Ninguna bloqueante.",
+        "R4 (mensajería) puede disparar la plantilla 'pago_confirmado' con este flujo.",
+        "R2 (reporte de pagos) debe reflejar pagos parciales (ya lo hace por construcción)."
+      ],
+      "impactos": {
+        "frontend": [
+          "app/components/pagos/PagoForm.vue: botones rápidos 'Pagar solo interés' (capital=0, mora según aplique) y 'Pagar solo cuota' (saldo restante completo de la cuota); incluir cuotas con estado 'pendiente', 'vencido' y 'parcial' en el selector; tope = valor_cuota + mora - abonos previos.",
+          "app/utils/calculadoraPrestamo.ts: corregir topePago para aceptar abonos previos; añadir helpers para los botones; alinear sugerirDesglosePago al orden mora > interés > capital (decidir si en esta fase o tras PO).",
+          "app/components/prestamos/PrestamoTabs.vue: habilitar el botón 'Pagar' para estados pendiente/vencido/parcial (no para 'pagado').",
+          "Saldo por cuota: calcularlo en frontend sumando PrestamoDetalleOut.pagos no devueltos (ya incluye pagos), o exponerlo desde backend (ver RR.A).",
+          "Verificar PagoOut incluye estado_pago para filtrar devueltos."
+        ],
+        "backend": [
+          "Alcance inmediato: sin cambios (ya soporta el desglose).",
+          "Fase pendiente PO (hardening): validar en _validar_pago que valor_pagado <= saldo real de la cuota (valor_cuota + mora - abonos previos no devueltos) y rechazar con 400.",
+          "Fase pendiente PO: calcular_mora sobre saldo pendiente de la cuota parcial en vez de valor_cuota completo."
+        ]
+      },
+      "riesgos": [
+        "Sobrepago: el backend hoy acepta pagos mayores al saldo de la cuota (dinero no aplicado a nada) mientras la UI lo permita.",
+        "Confusión del usuario si el tope no descuenta abonos previos y permite doble cobro.",
+        "La mora sobre valor completo puede multar cuotas parciales ya liquidadas en interés.",
+        "Decisión PO pendiente: construir la alternativa equivocada (B o C) tiene alto costo de retrabajo.",
+        "Devolver un pago parcial ya funciona (devolver_pago recalcula estado), pero debe seguir funcionando tras los cambios de UI."
+      ],
+      "casos_de_uso_afectados": [
+        "Registrar pago de cuota (modal desde detalle de préstamo y desde /pagos).",
+        "Devolución de pago.",
+        "Cálculo y generación de mora.",
+        "Reportes de cobranza y cartera (ya calculan saldo real de vencidas).",
+        "Pagos en línea (pasarela) y comprobantes/recibos.",
+        "Movimientos de capital (capital global sube solo por capital_pagado)."
+      ],
+      "requerimientos_adicionales": [
+        "RR.A: decidir si el saldo por cuota se expone en CuotaOut (recomendado: propiedad calculada saldo_pendiente) o se calcula en frontend.",
+        "RR.B: definir el comportamiento de 'Pagar solo interés' cuando hay mora: ¿paga interés + mora o solo interés? (recomendado: interés + mora, con casillas visibles).",
+        "RR.C: confirmar con el PO la semántica completa (alternativas A/B/C más abajo) antes de la fase backend.",
+        "RR.D: los pagos parciales deben quedar reflejados en el comprobante/recibo (desglose claro).",
+        "Registrar RF-078 en rf_catalog.json."
+      ],
+      "historias_de_usuario": [
+        {
+          "id": "HU-3.1",
+          "como": "usuario del sistema que registra cobros",
+          "quiero": "botones directos de 'Pagar solo interés' y 'Pagar solo cuota' en el formulario de pago",
+          "para": "registrar los pagos parciales habituales sin calcular montos a mano"
+        },
+        {
+          "id": "HU-3.2",
+          "como": "usuario del sistema que registra cobros",
+          "quiero": "poder pagar una cuota que ya tiene abonos parciales (estados parcial/vencido)",
+          "para": "completar el saldo restante de la cuota"
+        },
+        {
+          "id": "HU-3.3",
+          "como": "admin del sistema",
+          "quiero": "que el sistema impida pagos que excedan el saldo real de la cuota",
+          "para": "evitar sobre cobros y dinero sin aplicación (pendiente PO: fase backend)."
+        },
+        {
+          "id": "HU-3.4",
+          "como": "cliente",
+          "quiero": "que mi recibo refleje qué parte cubrió interés, capital y mora",
+          "para": "entender cómo se aplicó mi pago"
+        }
+      ],
+      "criterios_de_aceptacion": [
+        "CA-R3-1: El botón 'Pagar solo interés' llena el desglose con interes de la cuota (capital en 0) y valor_pagado igual a la suma.",
+        "CA-R3-2: El botón 'Pagar solo cuota' llena el saldo restante real de la cuota (valor_cuota + mora - abonos previos no devueltos).",
+        "CA-R3-3: Nunca se puede enviar un valor mayor al saldo real de la cuota (tope visible y validado en el form).",
+        "CA-R3-4: Las cuotas con estado 'pendiente', 'vencido' y 'parcial' son seleccionables para pagar; 'pagado' no.",
+        "CA-R3-5: Tras un pago parcial la cuota queda en estado 'parcial' y al completarse en 'pagado' (comportamiento backend actual preservado).",
+        "CA-R3-6: El desglose manual sigue funcionando y debe cuadrar con valor_pagado (validación existente).",
+        "CA-R3-7: El préstamo actualiza saldo_pendiente y el capital global solo por la porción de capital (sin regresión).",
+        "CA-R3-8: La devolución de un pago parcial devuelve la cuota a parcial/vencido/pendiente según abonos restantes (sin regresión).",
+        "CA-R3-9: typecheck, lint y tests del frontend; pruebas backend de pagos pasan."
+      ],
+      "comportamiento": {
+        "admin": "Al pulsar 'Pagar' en una cuota ve botones rápidos (solo interés / solo cuota) además del desglose manual; el form le muestra el tope real y bloquea excesos; la cuota queda parcial y puede completarse después.",
+        "usuario_final": "Recibe un recibo con el desglose de lo pagado (interés/capital/mora) y ve su cuota en estado 'parcial' con saldo pendiente en su historial."
+      },
+      "plan_implementacion": {
+        "flujo_funcional": [
+          "1. El usuario abre el pago de una cuota (detalle del préstamo o /pagos).",
+          "2. Puede seleccionar cuotas pendientes, vencidas o parciales.",
+          "3. Pulsa 'Pagar solo interés', 'Pagar solo cuota' o digita montos manuales.",
+          "4. El form calcula el tope real (saldo de la cuota) y bloquea excesos.",
+          "5. El backend valida desglose, registra el pago, marca la cuota 'parcial' o 'pagado' y actualiza saldos.",
+          "6. El usuario puede volver a pagar la cuota hasta completarla.",
+          "7. (Pendiente PO) Nueva fase backend: validación de exceso y mora sobre saldo real."
+        ],
+        "fases": [
+          {
+            "id": "F3.1",
+            "descripcion": "Alcance inmediato frontend: botones 'solo interés' y 'solo cuota', habilitar estados parcial/vencido, tope con abonos previos.",
+            "archivos": ["app/components/pagos/PagoForm.vue", "app/utils/calculadoraPrestamo.ts", "app/components/prestamos/PrestamoTabs.vue"]
+          },
+          {
+            "id": "F3.2",
+            "descripcion": "Verificación: pruebas del form (botones, tope, estados) y regresión del flujo de pago completo; typecheck/lint/tests/build.",
+            "archivos": ["tests frontend", "comandos de verificación"]
+          },
+          {
+            "id": "F3.3",
+            "descripcion": "Pendiente PO: hardening backend (validación de exceso y mora sobre saldo real) y posible excedente a cuota siguiente.",
+            "archivos": ["app/services/pago.py", "app/services/mora.py"]
+          }
+        ],
+        "criterios_de_aceptacion": ["CA-R3-1", "CA-R3-2", "CA-R3-3", "CA-R3-4", "CA-R3-5", "CA-R3-6", "CA-R3-7", "CA-R3-8", "CA-R3-9"],
+        "riesgos": ["Decisión PO pendiente para la fase backend (no construir B/C hasta confirmar).", "Sobrepago mientras el backend no valide exceso (mitigado por el tope en frontend en la fase inmediata)."],
+        "dependencias": ["Sin dependencias externas; es el candidato natural a ser el primer desarrollo."]
+      },
+      "investigacion_pago_parcial": {
+        "referencias": [
+          "Apache Fineract - Advanced Payment Allocation Strategy: orden de aplicación configurable por transacción con prioridad estándar PAST_DUE_PENALTY > PAST_DUE_INTEREST > PAST_DUE_PRINCIPAL > DUE_INTEREST > DUE_PRINCIPAL > IN_ADVANCE_*; regla FutureInstallmentAllocationRule para excedentes: NEXT_INSTALLMENT (aplicar a la siguiente cuota), LAST_INSTALLMENT (acortar el plazo) o REAMORTIZATION (redistribuir).",
+          "Mifos X - Interest Recalculation: si el producto activa recálculo, los pagos parciales o atrasados disparan recomputo de intereses y estrategias de reschedule (ajustar EMI, duración o próximas cuotas); con recálculo activo el excedente va a principal.",
+          "Regulación BSP de microfinanzas (Filipinas): las amortizaciones pueden ser diarias, semanales, quincenales o mensuales según el flujo de caja del cliente (soporta el diseño de R1) y el pago parcial se admite dentro del plan pactado.",
+          "Práctica común en cooperativas/microcrédito: pagos aplicados en cascada mora > interés > capital por cuota, plan de amortización fijo (sin reamortización) y abonos adelantados aplicados a la siguiente cuota."
+        ],
+        "alternativas": [
+          {
+            "id": "A",
+            "nombre": "Plan fijo + cascada + tope (RECOMENDADA)",
+            "descripcion": "El plan de amortización no cambia. Los pagos parciales cubren la cuota actual en orden mora > interés > capital; el backend valida que no se exceda el saldo de la cuota; la mora se calcula sobre el saldo real pendiente.",
+            "pros": "Coherente con el modelo de interés plano actual, cambio acotado, sin tocar contratos ni reportes.",
+            "contras": "No aprovecha excedentes para reducir cuotas futuras."
+          },
+          {
+            "id": "B",
+            "nombre": "Excedente a la siguiente cuota (Fineract NEXT_INSTALLMENT)",
+            "descripcion": "Además de A, todo pago superior a la cuota actual abona a la siguiente cuota no pagada.",
+            "pros": "Aprovecha pagos adelantados sin recalcular tasas.",
+            "contras": "Toca estados de cuotas, mora, reportes y comprobantes; mayor superficie de error."
+          },
+          {
+            "id": "C",
+            "nombre": "Reamortización dinámica (Mifos reschedule)",
+            "descripcion": "Los pagos parciales/anticipados recalculan las cuotas futuras (reducir cuota o duración).",
+            "pros": "Máxima flexibilidad financiera.",
+            "contras": "Reescribe el plan, obliga a regenerar contratos y afecta todos los reportes; alto riesgo para este modelo simple de interés fijo por cuota."
+          }
+        ],
+        "recomendacion": "Implementar primero el alcance inmediato (DP-2) y luego la alternativa A; dejar B y C como evolución solo si el PO lo solicita. Alternativa recomendada: A."
+      }
+    },
+    {
+      "id": "R4",
+      "rf_propuesto": "RF-079",
+      "nombre": "Mensajería automática con plantillas",
+      "descripcion": "Mensajes automáticos por correo, SMS y WhatsApp basados en plantillas configurables con variables, con programación automática por eventos, historial de envíos, activación/desactivación, métricas de entrega y (donde aplique) lectura, y configuración por tipo de préstamo.",
+      "prioridad_recomendada": "Alta",
+      "solape_con_plan_nuevos_modulos": "Módulo 3 del PLAN (Recordatorios y Notificaciones). Ya se implementó la parte de notificaciones internas (bandeja, badge, panel) en la Fase 3 del roadmap; del PLAN faltan recordatorios personalizados (tabla Recordatorio), GET /notificaciones/stats y POST /notificaciones/crear-automatica.",
+      "estado_actual": "PlantillaMensaje (clave, canal, nombre, asunto, cuerpo, activa) con CRUD, previsualización y motor {{variables}}; plantillas por defecto: recordatorio_vencimiento (SMS y email), prestamo_creado, password_cambiada, solicitud_decidida. Servicio de canales con proveedores por .env (ninguno/piloto/externo), ventana de envío permitida y registro en envios_mensaje (estado enviado/omitido/fallido + motivo + fecha). Scheduler diario con recordatorios de vencimiento (3 y 1 día) por push a admins y correo/SMS al cliente. Disparadores actuales de enviar_por_canal: prestamo.creado, scheduler.recordatorio, solicitudes.decidida, auth.password.",
+      "dependencias": [
+        "El evento 'confirmación de pago' depende del flujo de pago de R3 (ya existe el endpoint; solo hay que disparar).",
+        "El evento 'bienvenida' se conecta con R6 (solicitud convertida a cliente) y con la creación de clientes.",
+        "R5 (agenda) podría notificar eventos operativos (integración opcional, no bloqueante)."
+      ],
+      "impactos": {
+        "backend": [
+          "app/services/plantillas.py: nuevas claves por defecto en PLANTILLAS_POR_DEFECTO: pago_confirmado, mora_aviso, cliente_bienvenida, compromiso_pago (opcionales por canal).",
+          "app/db/seed.py: insertar las nuevas plantillas.",
+          "Nuevo módulo de disparo (p. ej. app/services/eventos_mensajeria.py) invocado desde: registrar_pago (pago_confirmado), mora/calculo de mora (mora_aviso), creación de cliente o conversión de solicitud (cliente_bienvenida), y desde la agenda de compromisos si se crea (compromiso_pago).",
+          "app/routes/plantilla.py o nuevo: GET /plantillas/metricas?desde=&hasta= con totales por canal y estado (enviado/omitido/fallido) y tasa de éxito; opcionalmente agrupado por plantilla.",
+          "Deduplicación: evitar envíos repetidos (p. ej. un mora_aviso por cuota por día) consultando envios_mensaje o tabla de control."
+        ],
+        "frontend": [
+          "app/pages/plantillas/index.vue: pestaña o sección de Métricas con tarjetas (total enviados, fallidos, omitidos, tasa de éxito) y tabla por canal/plantilla en rango de fechas.",
+          "Visualización de historial de envíos recientes por plantilla (GET /plantillas/{id}/envios si se decide exponer)."
+        ],
+        "datos_y_migracion": ["Seed de nuevas plantillas (idempotente, mismo patrón que las existentes)."]
+      },
+      "riesgos": [
+        "Sin proveedor real (etapa piloto) los envíos quedan 'omitido': las métricas deben distinguir 'omitido por proveedor inexistente' de 'fallido' para no alarmar.",
+        "Spam al cliente: ventana de envío permitida y deduplicación por evento/día.",
+        "Plantilla desactivada rompiendo eventos: componer_mensaje lanza 400 si está inactiva; los disparadores deben capturar y registrar 'omitido' sin romper el flujo principal (pago, mora).",
+        "Privacidad: datos de cliente en SMS/correo.",
+        "Métricas de 'lectura' solo son posibles hoy para push (Notificacion.leida); para email/SMS requieren proveedor con read-receipt (fuera del alcance piloto)."
+      ],
+      "casos_de_uso_afectados": [
+        "Recordatorio de vencimiento (existente, conservar).",
+        "Notificación de préstamo creado, cambio de password y decisión de solicitud (existentes, conservar).",
+        "Nuevos: confirmación de pago, aviso de mora, bienvenida de nuevo cliente, recordatorio de compromiso de pago.",
+        "Gestión de plantillas en /plantillas (existente, ampliar con métricas)."
+      ],
+      "requerimientos_adicionales": [
+        "Definir destinatario por evento: ¿pago_confirmado al cliente (email/SMS) y/o al admin (push interno)?",
+        "Definir plantilla y canal de mora_aviso (recomendado: SMS + email si el cliente tiene datos).",
+        "Métricas de lectura: limitar a push/notificaciones internas en esta fase; documentar la restricción.",
+        "Configuración por tipo de préstamo (campo del requerimiento): evaluar si es necesario o si basta plantillas globales por evento; recomendación inicial: NO agregar el matiz por tipo en la primera versión (complejidad alta, uso dudoso) y dejarlo como RF aparte si el PO lo confirma.",
+        "Registrar RF-079 en rf_catalog.json."
+      ],
+      "historias_de_usuario": [
+        {
+          "id": "HU-4.1",
+          "como": "admin del sistema",
+          "quiero": "crear y editar plantillas por canal con variables y activarlas/desactivarlas",
+          "para": "controlar qué mensajes se envían y con qué redacción"
+        },
+        {
+          "id": "HU-4.2",
+          "como": "sistema",
+          "quiero": "enviar automáticamente confirmación de pago, aviso de mora, recordatorio de vencimiento y bienvenida",
+          "para": "mantener al cliente informado sin trabajo manual"
+        },
+        {
+          "id": "HU-4.3",
+          "como": "admin del sistema",
+          "quiero": "ver métricas de envíos por canal y estado en un período",
+          "para": "detectar fallos de entregabilidad y problemas de proveedor"
+        },
+        {
+          "id": "HU-4.4",
+          "como": "admin del sistema",
+          "quiero": "revisar el historial de envíos de cada plantilla",
+          "para": "auditar qué se le envió a un cliente y cuándo"
+        }
+      ],
+      "criterios_de_aceptacion": [
+        "CA-R4-1: Registrar un pago dispara la plantilla pago_confirmado según canal disponible y crea registro en envios_mensaje.",
+        "CA-R4-2: Generar una mora dispara mora_aviso (con valor y días de atraso) sin romper el flujo de mora si falla el envío.",
+        "CA-R4-3: Crear un cliente o convertir una solicitud dispara la bienvenida.",
+        "CA-R4-4: GET /plantillas/metricas retorna totales por canal y estado en el rango consultado.",
+        "CA-R4-5: Desactivar una plantilla genera envío 'omitido' (registrado) sin error en el flujo principal.",
+        "CA-R4-6: No se envían duplicados del mismo evento a la misma cuota en el mismo día.",
+        "CA-R4-7: Las plantillas existentes (recordatorio_vencimiento, prestamo_creado, password_cambiada, solicitud_decidida) siguen funcionando (regresión).",
+        "CA-R4-8: typecheck, lint y tests del frontend; compilación y tests del backend pasan."
+      ],
+      "comportamiento": {
+        "admin": "Gestiona plantillas y su activación en /plantillas, consulta métricas de entrega y revisa el historial de envíos para auditar la comunicación con los clientes.",
+        "usuario_final": "Recibe automáticamente avisos relevantes (bienvenida, confirmación de su pago, recordatorio antes del vencimiento, aviso de mora) por los canales que tenga registrados; no recibe nada si no tiene datos de contacto (queda registrado como omitido)."
+      },
+      "plan_implementacion": {
+        "flujo_funcional": [
+          "1. El admin edita/activa plantillas por canal en /plantillas.",
+          "2. Ocurre un evento del negocio (pago, mora, creación de cliente, vencimiento próximo).",
+          "3. El disparador consulta la plantilla por clave+canal, renderiza variables y llama a enviar_por_canal.",
+          "4. canales.py elige proveedor (.env), respeta ventana de envío y registra el resultado en envios_mensaje.",
+          "5. Un fallo u omisión nunca rompe el flujo principal del negocio.",
+          "6. El admin revisa métricas e historial; si hay muchos 'fallido', ajusta proveedor o datos del cliente."
+        ],
+        "fases": [
+          {
+            "id": "F4.1",
+            "descripcion": "Nuevas claves de plantilla + seed + disparadores (pago, mora, bienvenida) con manejo de errores y deduplicación.",
+            "archivos": ["app/services/plantillas.py", "app/db/seed.py", "app/services/pago.py", "app/services/mora.py o eventos_mensajeria.py"]
+          },
+          {
+            "id": "F4.2",
+            "descripcion": "Endpoint de métricas + historial de envíos.",
+            "archivos": ["app/routes/plantilla.py", "app/services/plantillas.py"]
+          },
+          {
+            "id": "F4.3",
+            "descripcion": "Frontend: sección de métricas e historial en /plantillas.",
+            "archivos": ["app/pages/plantillas/index.vue", "app/services/api/plantilla.ts", "shared/types/plantilla.ts"]
+          },
+          {
+            "id": "F4.4",
+            "descripcion": "Verificación con proveedor 'piloto': disparo de cada evento, métricas correctas, regresión de plantillas existentes; typecheck/lint/tests/build.",
+            "archivos": ["tests backend", "comandos de verificación"]
+          }
+        ],
+        "criterios_de_aceptacion": ["CA-R4-1", "CA-R4-2", "CA-R4-3", "CA-R4-4", "CA-R4-5", "CA-R4-6", "CA-R4-7", "CA-R4-8"],
+        "riesgos": ["Proveedores en piloto (métricas deben ser honestas sobre 'omitido').", "Spam por eventos repetidos (mitigado con deduplicación)."],
+        "dependencias": ["Eventos de pago (R3 existe) y cliente nuevo (R6 si se decide disparar desde conversión de solicitud)."]
+      }
+    },
+    {
+      "id": "R5",
+      "rf_propuesto": "RF-080",
+      "nombre": "Agenda y calendario operativo",
+      "descripcion": "Módulo de calendario para visualizar vencimientos de cuotas, agendar recogidas de dinero, citas personalizadas y seguimientos, con tipos de cita configurables y auto-generación de eventos de cuota al crear préstamos.",
+      "prioridad_recomendada": "Media",
+      "solape_con_plan_nuevos_modulos": "Módulo 2 del PLAN, que ya trae el diseño completo: types (TipoEvento, EstadoEvento, TipoCita, EventoAgenda, VistaCalendario), endpoints (/agenda/eventos, /agenda/tipos-cita, /agenda/resumen, POST /prestamos/{id}/generar-eventos-agenda), componentes (CalendarioMensual/Semanal, ListaEventos, EventoCard, EventoModal, TipoCitaModal), composable useAgenda y 4 fases (2.1-2.4). Nada de esto está implementado.",
+      "estado_actual": "No existe ni tablas, ni endpoints, ni página, ni entrada en el sidebar. Existe como insumo GET /notificacion/proximos-vencimientos (próximos vencimientos) y la página de cobranza muestra cuotas vencidas/por vencer.",
+      "dependencias": [
+        "Los eventos de cuota se generan desde las cuotas existentes: no requiere R1 obligatoriamente, pero si R1 cambia la generación de fechas, la auto-generación debe seguir leyendo fecha_vencimiento de las cuotas ya creadas (recomendado hacer R1 antes).",
+        "R4 (mensajería) puede notificar eventos del día (integración opcional).",
+        "Sin dependencias bloqueantes: puede desarrollarse de forma independiente."
+      ],
+      "impactos": {
+        "backend": [
+          "app/models/models.py: tablas EventoAgenda y TipoCita (campos según types del PLAN).",
+          "app/schemas/agenda.py: schemas de entrada/salida.",
+          "app/services/agenda.py: CRUD, filtros por rango/tipo/estado, resumen del día/mes, auto-generación idempotente de eventos cuota_vence desde las cuotas de un préstamo.",
+          "app/routes/agenda.py: endpoints del PLAN (eventos, tipos-cita, resumen) con auth; POST /prestamos/{id}/generar-eventos-agenda.",
+          "Registro del router en el main de la aplicación."
+        ],
+        "frontend": [
+          "shared/types/agenda.ts y app/services/api/agenda.ts (patrones del PLAN).",
+          "app/composables/domain/useAgenda.ts (import explícito, como el resto de composables de dominio).",
+          "app/components/agenda/: CalendarioMensual, CalendarioSemanal, ListaEventos, EventoCard, EventoModal, TipoCitaModal (validación con zod).",
+          "app/pages/agenda/index.vue (PageHeader, selector de vista día/semana/mes, navegación de fechas, filtros).",
+          "app/components/Layout/Aside.vue: entrada 'Agenda' en sección Gestión con icono i-lucide-calendar.",
+          "app/components/app/CommandPalette.vue: atajo de agenda."
+        ],
+        "datos_y_migracion": ["CREATE TABLE eventos_agenda y tipos_cita (create_all en SQLite para verificación; migración MySQL documentada)."]
+      },
+      "riesgos": [
+        "Esfuerzo de UI mayor al resto: calendario mensual/semanal sin librería externa (evaluar UCalendar de Nuxt UI v4 como base de navegación de fechas).",
+        "Eventos duplicados al regenerar (mitigación: idempotencia por prestamo_id+fecha+tipo).",
+        "Performance cargando un mes completo de eventos (filtros por rango y límites).",
+        "Alcance: definir si la agenda es solo admin o también visible para 'usuario' (recomendado: ambos roles, misma vista).",
+        "Duplicación conceptual con /cobranza y con recordatorios de vencimiento: la agenda debe ser la vista de calendario, no reemplazar cobranza."
+      ],
+      "casos_de_uso_afectados": [
+        "Consulta de próximos vencimientos (hoy en notificaciones y cobranza).",
+        "Planificación diaria del prestamista (recogidas y citas).",
+        "Alta de préstamo (generación de eventos de cuota).",
+        "Gestión de seguimientos de clientes."
+      ],
+      "requerimientos_adicionales": [
+        "Definir permisos por rol y si los eventos de tipo 'recogida'/'cita' deben notificar (R4) o quedar solo visuales.",
+        "Definir si al cancelar/eliminar un préstamo se limpian sus eventos.",
+        "Definir duración por defecto y colores de tipos de cita (valores del PLAN: azul cuota, verde recogida, morado cita, naranja seguimiento, gris otro).",
+        "Registrar RF-080 en rf_catalog.json."
+      ],
+      "historias_de_usuario": [
+        {
+          "id": "HU-5.1",
+          "como": "admin del sistema",
+          "quiero": "ver un calendario (día/semana/mes) con las cuotas a vencer y mis eventos operativos",
+          "para": "organizar mi jornada de cobro"
+        },
+        {
+          "id": "HU-5.2",
+          "como": "admin del sistema",
+          "quiero": "crear eventos de recogida, cita o seguimiento asociados a un cliente o préstamo",
+          "para": "no depender de recordatorios externos"
+        },
+        {
+          "id": "HU-5.3",
+          "como": "admin del sistema",
+          "quiero": "definir tipos de cita personalizados con color y duración",
+          "para": "etiquetar visualmente mis actividades recurrentes"
+        },
+        {
+          "id": "HU-5.4",
+          "como": "admin del sistema",
+          "quiero": "que al crear un préstamo se generen automáticamente los eventos de vencimiento de sus cuotas",
+          "para": "ver el efectivo en el calendario sin registro manual"
+        }
+      ],
+      "criterios_de_aceptacion": [
+        "CA-R5-1: CRUD completo de eventos con filtros por fecha_desde/fecha_hasta, tipo y estado.",
+        "CA-R5-2: Las vistas día, semana y mes muestran los eventos agrupados por fecha con navegación ←/→.",
+        "CA-R5-3: CRUD de tipos de cita con nombre, color, duración y estado.",
+        "CA-R5-4: POST /prestamos/{id}/generar-eventos-agenda crea eventos cuota_vence por cada cuota de forma idempotente (repetir la llamada no duplica).",
+        "CA-R5-5: GET /agenda/resumen retorna los eventos del día y el conteo del mes.",
+        "CA-R5-6: Completar un evento lo marca 'completado' y cancelarlo lo marca 'cancelado' sin eliminarlo.",
+        "CA-R5-7: La entrada 'Agenda' aparece en el sidebar y navega a /agenda.",
+        "CA-R5-8: typecheck, lint y tests del frontend; compilación y tests del backend pasan."
+      ],
+      "comportamiento": {
+        "admin": "Entra a Agenda, ve el calendario operativo con cuotas (color azul) y sus eventos; crea/edita/completa eventos; gestiona tipos de cita; al crear un préstamo los vencimientos aparecen solos.",
+        "usuario_final": "No aplica en esta versión (módulo interno); los clientes siguen recibiendo recordatorios por canal (R4)."
+      },
+      "plan_implementacion": {
+        "flujo_funcional": [
+          "1. El admin abre /agenda y ve el calendario del periodo con navegación día/semana/mes.",
+          "2. Al hacer clic en un día ve la lista de eventos y puede crear uno nuevo (tipo, título, cliente, préstamo, horario).",
+          "3. Los eventos de cuota aparecen generados automáticamente desde los préstamos creados.",
+          "4. El admin completa, cancela o edita eventos; el resumen del día se actualiza.",
+          "5. Los tipos de cita se gestionan desde un modal y alimentan los colores del calendario."
+        ],
+        "fases": [
+          {
+            "id": "F5.1",
+            "descripcion": "Modelo, schemas, servicio y endpoints de eventos y tipos de cita.",
+            "archivos": ["app/models/models.py", "app/schemas/agenda.py", "app/services/agenda.py", "app/routes/agenda.py"]
+          },
+          {
+            "id": "F5.2",
+            "descripcion": "Auto-generación idempotente de eventos de cuota al crear préstamo.",
+            "archivos": ["app/services/agenda.py", "app/services/prestamo.py (disparo)"]
+          },
+          {
+            "id": "F5.3",
+            "descripcion": "Frontend: types, servicio, composable, componentes de calendario y modal de eventos.",
+            "archivos": ["shared/types/agenda.ts", "app/services/api/agenda.ts", "app/composables/domain/useAgenda.ts", "app/components/agenda/*"]
+          },
+          {
+            "id": "F5.4",
+            "descripcion": "Página /agenda, navegación (sidebar + CommandPalette) e integración con creación de préstamos.",
+            "archivos": ["app/pages/agenda/index.vue", "app/components/Layout/Aside.vue", "app/components/app/CommandPalette.vue"]
+          },
+          {
+            "id": "F5.5",
+            "descripcion": "Verificación E2E backend (CRUD + idempotencia) y frontend (typecheck/lint/tests/build).",
+            "archivos": ["tests", "comandos de verificación"]
+          }
+        ],
+        "criterios_de_aceptacion": ["CA-R5-1", "CA-R5-2", "CA-R5-3", "CA-R5-4", "CA-R5-5", "CA-R5-6", "CA-R5-7", "CA-R5-8"],
+        "riesgos": ["Mayor esfuerzo de UI de todo el lote.", "Duplicación conceptual con cobranza (mitigado definiendo la agenda solo como vista de calendario)."],
+        "dependencias": ["Recomendable después de R1 (fechas) y puede integrarse con R4 (notificaciones de eventos) de forma opcional."]
+      }
+    },
+    {
+      "id": "R6",
+      "rf_propuesto": "RF-081",
+      "nombre": "Simulador público de préstamos",
+      "descripcion": "Página pública sin login donde el visitante ve los planes de préstamo activos, simula capital y plazo con cálculo server-side (valor de cuota, intereses, monto total y fechas) y envía una solicitud de préstamo que entra al panel admin existente.",
+      "prioridad_recomendada": "Media-Alta",
+      "solape_con_plan_nuevos_modulos": "Módulo 4 del PLAN (Fase 4.2 página pública + Fase 4.1 service). El PLAN define SimulacionCredito, endpoints GET /solicitudes/simular y GET /planes-prestamo, componentes SimuladorCredito, PlanesPrestamo, FormularioSolicitud y página /solicitud/exito. El panel admin del Módulo 4 (Fase 4.3) ya está implementado en la Fase 3 del roadmap (RF-020..024).",
+      "estado_actual": "No hay página pública ni endpoints sin autenticación: GET /solicitudes, POST /solicitudes, GET /tipo-prestamo requieren token. No existe código de simulación en frontend (el form /solicitudes/nueva solo registra monto/plazo/motivo). Los middlewares son nombrados (auth/admin/guest), por lo que una página sin definePageMeta es accesible sin login (login usa guest; index usa auth).",
+      "dependencias": [
+        "R1: la fecha de primera cuota y el calendario del simulador deben usar el mismo helper de intervalos (hacer R1 primero o en paralelo con helper compartido).",
+        "R4: bienvenida/confirmación al enviar una solicitud (evento opcional).",
+        "Reutiliza el cálculo de app/services/prestamo.py (interés plano por cuota) para que la simulación NO diverja de un préstamo real."
+      ],
+      "impactos": {
+        "backend": [
+          "GET /planes-prestamo (sin auth): tipos de préstamo activos con campos públicos seguros (nombre, descripción, interes_mensual, max_cuotas, intervalo de cobro).",
+          "GET /solicitudes/simular?tipo_id=&capital=&cuotas= (sin auth): retorna interes_total, monto_total, valor_cuota, fecha_primera_cuota y calendario resumido, calculado con la MISMA lógica que crear_prestamo (y con R1 el intervalo del tipo).",
+          "POST /solicitudes público (hoy exige auth): nueva ruta pública o variante /solicitud-publica con rate limiting por IP, validación zod-equivalente y bloqueo de duplicados por cédula/periodo.",
+          "Notificación al admin al recibir una solicitud pública (registrar_notificacion, ya existente)."
+        ],
+        "frontend": [
+          "app/pages/solicitud/index.vue (pública, sin middleware o con layout 'auth' como login) con hero, planes, simulador y formulario.",
+          "app/components/solicitud/: PlanesPrestamo.vue, SimuladorCredito.vue, FormularioSolicitud.vue.",
+          "app/pages/solicitud/exito.vue: confirmación con resumen de la solicitud.",
+          "app/services/api/solicitud_publica.ts (o métodos públicos en solicitudes.ts) con tipos compartidos.",
+          "Enlace de acceso: desde login/landing (p. ej. '¿No tienes cuenta? Simula tu préstamo')."
+        ],
+        "datos_y_migracion": ["Sin cambios de esquema (usa solicitudes existentes)."]
+      },
+      "riesgos": [
+        "Abuso del endpoint público (spam de solicitudes o scraping de tasas): rate limiting por IP, validaciones de tamaño y (opcional) captcha.",
+        "Simulación divergente del cálculo real si se calcula solo en frontend: obligatorio server-side o pruebas cruzadas.",
+        "Exposición de información: no devolver datos de clientes, scoring ni estados internos en los endpoints públicos.",
+        "Solicitudes duplicadas por la misma cédula en poco tiempo.",
+        "Sin R1, la fecha de primera cuota del simulador sería siempre mensual (riesgo de inconsistencia si el tipo es quincenal)."
+      ],
+      "casos_de_uso_afectados": [
+        "Consulta de planes/tipos de préstamo (hoy solo interna).",
+        "Registro de solicitud (hoy solo desde el admin en /solicitudes/nueva).",
+        "Flujo posterior de decisión, scoring, contrato y conversión (existente, sin cambios)."
+      ],
+      "requerimientos_adicionales": [
+        "RR.E: definir si las tasas de interés se muestran públicamente (recomendado: sí, es el contenido del plan).",
+        "RR.F: rate limiting y/o captcha para el POST público (recomendado: rate limiting por IP en la primera versión).",
+        "RR.G: límite de monto/plazo del simulador según max_cuotas y posibles mínimos/máximos del tipo.",
+        "RR.H: aviso de privacidad/datos en el formulario público.",
+        "Registrar RF-081 en rf_catalog.json."
+      ],
+      "historias_de_usuario": [
+        {
+          "id": "HU-6.1",
+          "como": "visitante del sitio",
+          "quiero": "ver los planes de préstamo activos con tasa y máximo de cuotas",
+          "para": "elegir el plan que me conviene"
+        },
+        {
+          "id": "HU-6.2",
+          "como": "visitante del sitio",
+          "quiero": "simular un monto y plazo y ver valor de cuota, intereses, total y fechas de pago",
+          "para": "evaluar si puedo asumir el crédito antes de pedirlo"
+        },
+        {
+          "id": "HU-6.3",
+          "como": "visitante del sitio",
+          "quiero": "enviar mi solicitud con nombre, cédula y contacto",
+          "para": "que el prestamista me contacte"
+        },
+        {
+          "id": "HU-6.4",
+          "como": "admin del sistema",
+          "quiero": "recibir la solicitud pública en el panel de solicitudes con una notificación",
+          "para": "evaluarla con el flujo existente (scoring, contrato, conversión)."
+        }
+      ],
+      "criterios_de_aceptacion": [
+        "CA-R6-1: /solicitud es accesible sin sesión (no redirige a /login).",
+        "CA-R6-2: GET /planes-prestamo responde sin token y solo con tipos activos y campos públicos.",
+        "CA-R6-3: GET /solicitudes/simular responde sin token y sus resultados coinciden con el cálculo de crear un préstamo real con los mismos datos (prueba cruzada).",
+        "CA-R6-4: El simulador muestra interés total, monto total, valor de cuota y fecha de primera cuota considerando el intervalo del tipo (R1).",
+        "CA-R6-5: POST público crea la solicitud en estado pendiente y dispara notificación al admin.",
+        "CA-R6-6: El endpoint público tiene rate limiting y valida rangos (capital > 0, cuotas <= max_cuotas del tipo).",
+        "CA-R6-7: Tras enviar se muestra /solicitud/exito con el resumen y mensaje de espera de contacto.",
+        "CA-R6-8: Los endpoints públicos no exponen datos internos (clientes existentes, scoring, usuarios).",
+        "CA-R6-9: typecheck, lint y tests del frontend; compilación y tests del backend pasan."
+      ],
+      "comportamiento": {
+        "admin": "No hace nada nuevo para recibir la solicitud: aparece en /solicitudes con notificación y aplica el flujo ya construido (decisión, scoring, contrato, conversión a préstamo).",
+        "usuario_final": "Entra a la página pública sin registrarse, explora los planes, simula en tiempo real, envía su solicitud y ve la pantalla de confirmación; después recibe contacto (y, si R4 está activo, un mensaje de bienvenida)."
+      },
+      "plan_implementacion": {
+        "flujo_funcional": [
+          "1. El visitante abre /solicitud y ve los planes activos.",
+          "2. Selecciona plan, capital y cuotas; el simulador llama al endpoint server-side y muestra el desglose y las fechas en tiempo real.",
+          "3. Pulsa 'Solicitar' y completa nombre, cédula, teléfono, email y motivo.",
+          "4. El backend valida, aplica rate limiting, crea la solicitud 'pendiente' y notifica al admin.",
+          "5. Se muestra /solicitud/exito con el resumen.",
+          "6. El admin evalúa con el flujo existente (scoring, decisión, contrato, conversión)."
+        ],
+        "fases": [
+          {
+            "id": "F6.1",
+            "descripcion": "Endpoints públicos: /planes-prestamo, /solicitudes/simular y POST público con rate limiting (usando helper de fechas de R1).",
+            "archivos": ["app/routes/solicitudes.py", "app/services/solicitudes.py", "app/services/prestamo.py"]
+          },
+          {
+            "id": "F6.2",
+            "descripcion": "Frontend público: página, simulador, planes y types/servicio.",
+            "archivos": ["app/pages/solicitud/index.vue", "app/components/solicitud/*", "shared/types/solicitud.ts", "app/services/api/solicitudes.ts"]
+          },
+          {
+            "id": "F6.3",
+            "descripcion": "Página de éxito, enlace de acceso desde login y notificación al admin (R4 opcional: bienvenida).",
+            "archivos": ["app/pages/solicitud/exito.vue", "app/pages/login.vue"]
+          },
+          {
+            "id": "F6.4",
+            "descripcion": "Verificación: acceso sin auth, simulación igual al cálculo real, rate limit, typecheck/lint/tests/build.",
+            "archivos": ["tests backend", "comandos de verificación"]
+          }
+        ],
+        "criterios_de_aceptacion": ["CA-R6-1", "CA-R6-2", "CA-R6-3", "CA-R6-4", "CA-R6-5", "CA-R6-6", "CA-R6-7", "CA-R6-8", "CA-R6-9"],
+        "riesgos": ["Endpoints públicos (mitigación: rate limiting, validaciones y mínimo de exposición).", "Divergencia simulación vs cálculo real (mitigado con CA-R6-3)."],
+        "dependencias": ["R1 (fechas/intervalos) fuertemente recomendado antes; R4 opcional para bienvenida."]
+      }
+    }
+  ],
+  "matriz_prioridades": {
+    "criterios": "valor de negocio (uso frecuente e impacto en operación/captación), riesgo técnico, esfuerzo y dependencias.",
+    "items": [
+      {"req": "R3", "nombre": "Pago parcial (alcance frontend)", "prioridad": "Máxima", "valor": "Alto (uso diario de cobro)", "esfuerzo": "Bajo", "riesgo_tecnico": "Bajo", "dependencias": "Ninguna"},
+      {"req": "R1", "nombre": "Intervalos de cobro", "prioridad": "Máxima", "valor": "Alto (correctitud del calendario y contratos)", "esfuerzo": "Medio", "riesgo_tecnico": "Medio (cálculo de fechas)", "dependencias": "Base de R6 y recomendable antes de R5"},
+      {"req": "R2", "nombre": "Reporte de conciliación de caja", "prioridad": "Alta", "valor": "Alto (cierre de caja diario)", "esfuerzo": "Bajo-Medio", "riesgo_tecnico": "Bajo", "dependencias": "Ninguna"},
+      {"req": "R4", "nombre": "Mensajería automática con plantillas", "prioridad": "Alta", "valor": "Alto (cobranza proactiva)", "esfuerzo": "Medio", "riesgo_tecnico": "Medio (proveedores piloto)", "dependencias": "Eventos de pago existentes; bienvenida opcional con R6"},
+      {"req": "R6", "nombre": "Simulador público", "prioridad": "Media-Alta", "valor": "Alto (captación de clientes)", "esfuerzo": "Medio", "riesgo_tecnico": "Medio (superficie pública)", "dependencias": "R1 (fechas), R4 opcional (bienvenida)"},
+      {"req": "R5", "nombre": "Agenda y calendario", "prioridad": "Media", "valor": "Medio (productividad operativa)", "esfuerzo": "Alto", "riesgo_tecnico": "Medio (UI de calendario)", "dependencias": "Recomendable tras R1; integración opcional con R4"}
+    ]
+  },
+  "orden_optimo_desarrollo": [
+    {
+      "orden": 1,
+      "sprint": "A",
+      "reqs": ["R3"],
+      "motivo": "Máximo valor con mínimo riesgo y sin dependencias; desbloquea cuotas parciales que hoy no se pueden completar desde la UI.",
+      "paralelizable_con": ["R2 (análisis y endpoints)"]
+    },
+    {
+      "orden": 2,
+      "sprint": "A/B",
+      "reqs": ["R1"],
+      "motivo": "Es la base de fechas para el simulador (R6) y la agenda (R5); cambio acotado de modelo + helper reutilizable.",
+      "paralelizable_con": ["R2 (finalización)", "R4 (diseño de plantillas y métricas)"]
+    },
+    {
+      "orden": 3,
+      "sprint": "B",
+      "reqs": ["R2"],
+      "motivo": "Independiente y de esfuerzo bajo; entrega valor inmediato de conciliación.",
+      "paralelizable_con": ["R1 (si no se completó)"]
+    },
+    {
+      "orden": 4,
+      "sprint": "C",
+      "reqs": ["R4"],
+      "motivo": "Requiere los eventos de pago (ya existentes) y aporta cobranza proactiva; las métricas cierran el ciclo de confianza en canales.",
+      "paralelizable_con": ["R6 (si R1 ya terminó)"]
+    },
+    {
+      "orden": 5,
+      "sprint": "D",
+      "reqs": ["R6"],
+      "motivo": "Depende de R1 para fechas correctas y se beneficia de R4 para la bienvenida; es la pieza de captación.",
+      "paralelizable_con": ["R5 (inicio de backend de agenda)"]
+    },
+    {
+      "orden": 6,
+      "sprint": "E",
+      "reqs": ["R5"],
+      "motivo": "El mayor esfuerzo de UI y el menor valor operativo inmediato; se hace al final aprovechando el helper de fechas de R1 y con la agenda ya nutrida por cuotas reales.",
+      "paralelizable_con": []
+    }
+  ],
+  "dependencias_entre_requerimientos": {
+    "R1": {"requiere": [], "bloquea_a": ["R6 (fechas del simulador)", "R5 (consistencia de eventos de cuota, recomendable)"]},
+    "R2": {"requiere": [], "bloquea_a": []},
+    "R3": {"requiere": [], "bloquea_a": ["R4 (evento pago_confirmado, opcional)"]},
+    "R4": {"requiere": ["Eventos de pago existentes (hoy)"], "bloquea_a": []},
+    "R5": {"requiere": ["Cuotas existentes (hoy)"], "recomendable_antes": ["R1"], "bloquea_a": []},
+    "R6": {"requiere": ["R1", "R4 (opcional, bienvenida)"], "bloquea_a": []}
+  },
+  "requerimientos_globales": [
+    "Registrar los 6 requerimientos en rf_catalog.json como RF-076..RF-081 con estado Pendiente al iniciar cada fase (formato indent=1, ensure_ascii=False, sin newline final).",
+    "Cada fase termina con la verificación establecida del proyecto: backend compileall + tests con TestClient (SQLite, logging.disable(INFO) antes de imports), frontend pnpm typecheck | lint | test | build.",
+    "Migraciones MySQL documentadas (XAMPP apagado en el entorno de verificación); el esquema se valida con create_all en SQLite.",
+    "Mantener la semántica de interés plano por cuota (DP-1) documentada en el manual técnico resultante.",
+    "La semántica completa de R3 queda sujeta a decisión del Product Owner (DP-2); no construir alternativas B/C hasta confirmación."
+  ]
+}

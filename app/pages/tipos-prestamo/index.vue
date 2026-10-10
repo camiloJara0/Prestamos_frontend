@@ -76,6 +76,13 @@ const columns = [
   },
   { accessorKey: 'max_cuotas', header: 'Máx. cuotas' },
   {
+    header: 'Frecuencia',
+    cell: (row: Record<string, unknown>) => etiquetaFrecuencia(
+      (row.intervalo_pago as string) ?? 'mensual',
+      row.intervalo_dias as number | null | undefined
+    )
+  },
+  {
     header: 'Estado',
     component: UiEstadoBadge,
     componentProps: (row: Record<string, unknown>) => ({ entidad: 'tipoPrestamo', estado: String(row.estado ?? '') })

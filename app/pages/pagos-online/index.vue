@@ -12,14 +12,14 @@ const formateo = useFormatters()
 const transacciones = ref<TransaccionPasarela[]>([])
 const cargando = ref(false)
 const error = ref<string | null>(null)
-const filtroEstado = ref('')
+const filtroEstado = ref('all')
 const confirmando = ref<TransaccionPasarela | null>(null)
 const rechazando = ref<TransaccionPasarela | null>(null)
 const referenciaExterna = ref('')
 const enviando = ref(false)
 
 const ESTADOS = [
-  { label: 'Todas', value: '' },
+  { label: 'Todas', value: 'all' },
   { label: 'Pendiente', value: 'pendiente' },
   { label: 'Confirmada', value: 'confirmada' },
   { label: 'Fallida', value: 'fallida' },
@@ -33,7 +33,7 @@ async function cargar() {
     const respuesta = await getTransacciones({
       page: 1,
       limit: 50,
-      ...(filtroEstado.value ? { estado: filtroEstado.value } : {})
+      ...(filtroEstado.value !== 'all' ? { estado: filtroEstado.value } : {})
     })
     transacciones.value = respuesta.items
   } catch {
@@ -205,7 +205,7 @@ const columns = [
             color="neutral"
             variant="outline"
             :disabled="enviando"
-            @click="confirmando = null"
+            @click="() => { confirmando = null }"
           />
           <UButton
             label="Confirmar pago"
@@ -237,7 +237,7 @@ const columns = [
             color="neutral"
             variant="outline"
             :disabled="enviando"
-            @click="rechazando = null"
+            @click="() => { rechazando = null }"
           />
           <UButton
             label="Rechazar"

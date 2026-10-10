@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  agregarDias,
   agregarMeses,
   diasDeAtraso,
   diasEntre,
+  etiquetaFrecuencia,
+  fechaVencimientoCuota,
   formatoFecha,
   hoyLocal,
   mesEnEspanol,
@@ -47,5 +50,50 @@ describe('fecha', () => {
     expect(mesEnEspanol(1)).toBe('Enero')
     expect(mesEnEspanol(12)).toBe('Diciembre')
     expect(mesEnEspanol()).toBe('')
+  })
+
+  it('agrega días al calendario', () => {
+    expect(toFechaInput(agregarDias('2026-01-30', 15))).toBe('2026-02-14')
+  })
+})
+
+describe('fechaVencimientoCuota (RF-076)', () => {
+  it('mensual es el comportamiento por defecto', () => {
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-15', 1))).toBe('2026-02-15')
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-15', 3, 'mensual'))).toBe('2026-04-15')
+  })
+
+  it('quincenal suma 15 días por cuota', () => {
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-01', 1, 'quincenal'))).toBe('2026-01-16')
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-01', 2, 'quincenal'))).toBe('2026-01-31')
+  })
+
+  it('bimestral suma 2 meses por cuota', () => {
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-15', 1, 'bimestral'))).toBe('2026-03-15')
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-15', 2, 'bimestral'))).toBe('2026-05-15')
+  })
+
+  it('personalizado usa los días indicados', () => {
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-01', 1, 'personalizado', 10))).toBe('2026-01-11')
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-01', 3, 'personalizado', 10))).toBe('2026-01-31')
+  })
+
+  it('personalizado sin días usa 30 por defecto', () => {
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-01', 1, 'personalizado', null))).toBe('2026-01-31')
+  })
+
+  it('mensual clampea el día 31 al último del mes', () => {
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-31', 1, 'mensual'))).toBe('2026-02-28')
+  })
+})
+
+describe('etiquetaFrecuencia', () => {
+  it('etiqueta cada intervalo', () => {
+    expect(etiquetaFrecuencia('mensual')).toBe('Mensual')
+    expect(etiquetaFrecuencia('quincenal')).toBe('Quincenal')
+    expect(etiquetaFrecuencia('bimestral')).toBe('Bimestral')
+    expect(etiquetaFrecuencia('personalizado', 7)).toBe('cada 7 días')
+    expect(etiquetaFrecuencia(null)).toBe('Mensual')
+    expect(etiquetaFrecuencia(undefined)).toBe('Mensual')
   })
 })

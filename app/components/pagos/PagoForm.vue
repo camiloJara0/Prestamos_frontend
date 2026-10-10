@@ -3,8 +3,19 @@ import { z } from 'zod'
 import type { PrestamoDetalle } from '#shared/types/prestamo'
 import type { PrestamoCuota } from '#shared/types/prestamo_cuota'
 import type { TipoPago } from '#shared/types/tipo_pago'
-import { sugerirDesglosePago, validarCuadrePago, topePago } from '~/utils/calculadoraPrestamo'
+import {
+  redondear,
+  restantesCuota,
+  sugerirDesglosePago,
+  validarCuadrePago,
+  topePago,
+  type AbonosCuota
+} from '~/utils/calculadoraPrestamo'
 import MoneyInput from '../ui/MoneyInput.vue'
+
+const ESTADOS_PAGABLES = ['pendiente', 'vencido', 'parcial']
+
+const esPagable = (estado: string) => ESTADOS_PAGABLES.includes(estado)
 
 const props = defineProps<{
   prestamoInicial?: PrestamoDetalle | null
@@ -61,6 +72,57 @@ const cuotaSeleccionada = computed(() =>
   cuotasPendientes.value.find(c => c.id === form.cuota_id)
 )
 
+function abonosDeCuota(cuotaId: number): AbonosCuota {
+  const pagos = (prestamoSeleccionado.value?.pagos ?? [])
+    .filter(p => p.cuota_id === cuotaId && p.estado_pago !== 'devuelto')
+  return pagos.reduce<AbonosCuota>((acc, p) => ({
+    capital: redondear(acc.capital + p.capital_pagado),
+    interes: redondear(acc.interes + p.interes_pagado),
+    mora: redondear(acc.mora + p.mora_pagada),
+    total: redondear(acc.total + p.valor_pagado)
+  }), { capital: 0, interes: 0, mora: 0, total: 0 })
+}
+
+const abonosPreviosCuota = computed<AbonosCuota>(() => {
+  if (!prestamoSeleccionado.value || !form.cuota_id) {
+    return { capital: 0, interes: 0, mora: 0, total: 0 }
+  }
+  return abonosDeCuota(form.cuota_id)
+})
+
+const restantes = computed<AbonosCuota>(() => {
+  const cuota = cuotaSeleccionada.value
+  if (!cuota) return { capital: 0, interes: 0, mora: 0, total: 0 }
+  return restantesCuota(cuota, abonosPreviosCuota.value)
+})
+
+const hayAbonosPrevios = computed(() => abonosPreviosCuota.value.total > 0)
+
+function aplicarDesgloseRestantes() {
+  form.capital_pagado = restantes.value.capital
+  form.interes_pagado = restantes.value.interes
+  form.mora_pagada = restantes.value.mora
+  form.valor_pagado = restantes.value.total
+}
+
+function pagarSoloInteres() {
+  form.capital_pagado = 0
+  form.interes_pagado = restantes.value.interes
+  form.mora_pagada = 0
+  form.valor_pagado = restantes.value.interes
+}
+
+function pagarSoloCuota() {
+  aplicarDesgloseRestantes()
+}
+
+function etiquetaCuota(c: PrestamoCuota): string {
+  const abonado = abonosDeCuota(c.id).total
+  const saldo = Math.max(redondear(c.valor_cuota + c.mora - abonado), 0)
+  const estado = c.estado !== 'pendiente' ? ` [${c.estado}]` : ''
+  return `Cuota ${c.numero_cuota} — vence ${formatoFecha(c.fecha_vencimiento)} — saldo ${formatoMoneda(saldo)}${estado}`
+}
+
 const validacion = computed(() => {
   if (form.valor_pagado == null || form.capital_pagado == null || form.interes_pagado == null || form.mora_pagada == null) {
     return { valido: false, diferencia: 0, razon: 'Completa todos los campos del desglose' }
@@ -71,12 +133,13 @@ const validacion = computed(() => {
     interes_pagado: form.interes_pagado,
     mora_pagada: form.mora_pagada
   })
-  const tope = topePago(cuotaSeleccionada.value?.valor_cuota ?? 0, cuotaSeleccionada.value?.mora ?? 0)
+  const cuota = cuotaSeleccionada.value
+  const tope = topePago(cuota?.valor_cuota ?? 0, cuota?.mora ?? 0, abonosPreviosCuota.value.total)
   const excedeTope = form.valor_pagado > tope
   return {
     valido: resultado.valido && !excedeTope,
     diferencia: resultado.diferencia,
-    razon: excedeTope ? 'El valor excede el tope permitido' : undefined
+    razon: excedeTope ? 'El valor excede el saldo pendiente de la cuota' : undefined
   }
 })
 
@@ -117,8 +180,7 @@ function sugerirDesglose() {
 
 watch(() => form.cuota_id, () => {
   if (cuotaSeleccionada.value) {
-    form.valor_pagado = cuotaSeleccionada.value.valor_cuota
-    sugerirDesglose()
+    aplicarDesgloseRestantes()
   }
 })
 
@@ -137,7 +199,7 @@ async function buscarPrestamo() {
       const detalle = await getPrestamoById(id)
       prestamoSeleccionado.value = detalle
       form.prestamo_id = detalle.id
-      cuotasPendientes.value = detalle.cuotas.filter(c => c.estado === 'pendiente')
+      cuotasPendientes.value = detalle.cuotas.filter(c => esPagable(c.estado))
       if (cuotasPendientes.value.length === 1 && cuotasPendientes.value[0]) {
         form.cuota_id = cuotasPendientes.value[0].id
       }
@@ -190,17 +252,16 @@ watch(() => props.prestamoInicial, (p) => {
   if (p) {
     prestamoSeleccionado.value = p
     form.prestamo_id = p.id
-    cuotasPendientes.value = p.cuotas.filter(c => c.estado === 'pendiente')
+    cuotasPendientes.value = p.cuotas.filter(c => esPagable(c.estado))
   }
-})
+}, { immediate: true })
 
 watch(() => props.cuotaInicial, (c) => {
   if (c) {
     form.cuota_id = c.id
-    form.valor_pagado = c.valor_cuota
-    sugerirDesglose()
+    aplicarDesgloseRestantes()
   }
-})
+}, { immediate: true })
 </script>
 
 <template>
@@ -244,7 +305,7 @@ watch(() => props.cuotaInicial, (c) => {
             Préstamo #{{ prestamoSeleccionado.id }} — {{ prestamoSeleccionado.cliente?.nombre ?? `Cliente #${prestamoSeleccionado.cliente_id}` }}
           </template>
           <template #description>
-            Saldo: {{ formatoMoneda(prestamoSeleccionado.saldo_pendiente) }} · Cuotas pendientes: {{ cuotasPendientes.length }}
+            Saldo: {{ formatoMoneda(prestamoSeleccionado.saldo_pendiente) }} · Cuotas por pagar: {{ cuotasPendientes.length }}
           </template>
         </UAlert>
 
@@ -255,7 +316,7 @@ watch(() => props.cuotaInicial, (c) => {
           <USelect
             v-model="form.cuota_id"
             :items="cuotasPendientes.map(c => ({
-              label: `Cuota ${c.numero_cuota} — vence ${formatoFecha(c.fecha_vencimiento)} — ${formatoMoneda(c.valor_cuota)}`,
+              label: etiquetaCuota(c),
               value: c.id
             }))"
             placeholder="Selecciona una cuota"
@@ -296,9 +357,39 @@ watch(() => props.cuotaInicial, (c) => {
 
     <template v-if="cuotaSeleccionada">
       <div class="rounded-xl border border-primary-500/20 p-4 bg-primary-500/5">
-        <h4 class="font-semibold text-sm mb-3">
-          Desglose del pago
-        </h4>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h4 class="font-semibold text-sm">
+            Desglose del pago
+          </h4>
+          <span class="text-xs text-gray-500">
+            Saldo cuota: <strong>{{ formatoMoneda(restantes.total) }}</strong>
+            <template v-if="hayAbonosPrevios">
+              · Abonado: {{ formatoMoneda(abonosPreviosCuota.total) }}
+            </template>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-4">
+          <UButton
+            label="Pagar solo interés"
+            icon="i-lucide-percent"
+            color="info"
+            variant="soft"
+            size="sm"
+            :disabled="restantes.interes <= 0"
+            @click="pagarSoloInteres"
+          />
+          <UButton
+            label="Pagar solo cuota"
+            icon="i-lucide-check-check"
+            color="success"
+            variant="soft"
+            size="sm"
+            :disabled="restantes.total <= 0"
+            @click="pagarSoloCuota"
+          />
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <UFormField
             label="Capital"
@@ -325,7 +416,7 @@ watch(() => props.cuotaInicial, (c) => {
             :color="validacion.valido ? 'success' : 'error'"
             variant="subtle"
           >
-            {{ validacion.valido ? 'Desglose válido' : `Diferencia: ${formatoMoneda(validacion.diferencia)}` }}
+            {{ validacion.valido ? 'Desglose válido' : (validacion.razon ?? `Diferencia: ${formatoMoneda(validacion.diferencia)}`) }}
           </UBadge>
           <span class="text-xs text-gray-500">
             Capital ({{ formatoMoneda(cuotaSeleccionada.capital) }}) + Interés ({{ formatoMoneda(cuotaSeleccionada.interes) }}) + Mora = Valor pagado

@@ -373,5 +373,35 @@
   "nombre": "Respaldo y recuperación",
   "prioridad": "Máxima",
   "estado": "Completada"
+ },
+ "RF-076": {
+  "nombre": "Intervalos de cobro en tipos de préstamo",
+  "prioridad": "Máxima",
+  "estado": "Pendiente"
+ },
+ "RF-077": {
+  "nombre": "Reporte de pagos para conciliación de caja",
+  "prioridad": "Alta",
+  "estado": "Pendiente"
+ },
+ "RF-078": {
+  "nombre": "Pago parcial de capital o intereses",
+  "prioridad": "Máxima",
+  "estado": "Parcial"
+ },
+ "RF-079": {
+  "nombre": "Mensajería automática con plantillas",
+  "prioridad": "Alta",
+  "estado": "Pendiente"
+ },
+ "RF-080": {
+  "nombre": "Agenda y calendario operativo",
+  "prioridad": "Media",
+  "estado": "Pendiente"
+ },
+ "RF-081": {
+  "nombre": "Simulador público de préstamos",
+  "prioridad": "Alta",
+  "estado": "Pendiente"
  }
 }

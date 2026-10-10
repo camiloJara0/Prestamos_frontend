@@ -11,12 +11,12 @@ const auth = useAuthStore()
 const { solicitudes, loading, error, fetch } = useSolicitudes()
 const formateo = useFormatters()
 
-const filtroEstado = ref<string>('')
+const filtroEstado = ref<string>('all')
 const clientes = ref<Cliente[]>([])
 const tipos = ref<TipoPrestamo[]>([])
 
 const ESTADOS = [
-  { label: 'Todos', value: '' },
+  { label: 'Todos', value: 'all' },
   { label: 'Pendiente', value: 'pendiente' },
   { label: 'Aprobada', value: 'aprobada' },
   { label: 'Rechazada', value: 'rechazada' },
@@ -25,7 +25,7 @@ const ESTADOS = [
 ]
 
 async function cargar() {
-  await fetch({ page: 1, limit: 100, estado: (filtroEstado.value || undefined) as never })
+  await fetch({ page: 1, limit: 100, estado: (filtroEstado.value !== 'all' ? filtroEstado.value : undefined) as never })
 }
 cargar()
 

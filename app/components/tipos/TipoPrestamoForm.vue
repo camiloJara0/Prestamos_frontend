@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { z } from 'zod'
-import type { EstadoTipoPrestamo, TipoPrestamo, TipoPrestamoCreate } from '#shared/types/tipo_prestamo'
+import type { EstadoTipoPrestamo, IntervaloPago, TipoPrestamo, TipoPrestamoCreate } from '#shared/types/tipo_prestamo'
 
 const props = withDefaults(defineProps<{
   tipo?: TipoPrestamo | null
@@ -17,7 +17,17 @@ const schema = z.object({
   descripcion: z.string().min(1, 'La descripción es requerida').max(200, 'Máximo 200 caracteres'),
   interes_mensual: z.number().positive('Debe ser mayor a 0'),
   max_cuotas: z.number().int().min(1, 'Debe ser al menos 1'),
+  intervalo_pago: z.enum(['mensual', 'quincenal', 'bimestral', 'personalizado']).default('mensual'),
+  intervalo_dias: z.number().int().min(1, 'Debe ser al menos 1 día').nullable().default(null),
   estado: z.enum(['activo', 'inactivo']).default('activo')
+}).superRefine((valor, ctx) => {
+  if (valor.intervalo_pago === 'personalizado' && (!valor.intervalo_dias || valor.intervalo_dias < 1)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['intervalo_dias'],
+      message: 'El intervalo personalizado requiere los días'
+    })
+  }
 })
 
 const form = reactive({
@@ -25,12 +35,16 @@ const form = reactive({
   descripcion: props.tipo?.descripcion ?? '',
   interes_mensual: props.tipo?.interes_mensual ?? null,
   max_cuotas: props.tipo?.max_cuotas ?? null,
+  intervalo_pago: props.tipo?.intervalo_pago ?? 'mensual',
+  intervalo_dias: props.tipo?.intervalo_dias ?? null,
   estado: props.tipo?.estado ?? 'activo'
 } as {
   nombre: string
   descripcion: string
   interes_mensual: number | null
   max_cuotas: number | null
+  intervalo_pago: IntervaloPago
+  intervalo_dias: number | null
   estado: EstadoTipoPrestamo
 })
 
@@ -50,6 +64,20 @@ const cuotasInput = computed({
   }
 })
 
+const diasInput = computed({
+  get: () => form.intervalo_dias != null ? String(form.intervalo_dias) : '',
+  set: (v) => {
+    form.intervalo_dias = v === '' ? null : Number(v)
+  }
+})
+
+const opcionesIntervalo = [
+  { label: 'Mensual', value: 'mensual' },
+  { label: 'Quincenal', value: 'quincenal' },
+  { label: 'Bimestral', value: 'bimestral' },
+  { label: 'Personalizado (días)', value: 'personalizado' }
+]
+
 function validar() {
   const resultado = schema.safeParse(form)
   if (!resultado.success) {
@@ -68,7 +96,8 @@ function submit() {
   emit('guardar', {
     ...form,
     interes_mensual: Number(form.interes_mensual),
-    max_cuotas: Number(form.max_cuotas)
+    max_cuotas: Number(form.max_cuotas),
+    intervalo_dias: form.intervalo_pago === 'personalizado' ? Number(form.intervalo_dias) : null
   })
 }
 
@@ -113,6 +142,30 @@ defineExpose({ submit, validar })
         min="1"
         step="1"
         placeholder="Ej: 12"
+        class="w-full"
+      />
+    </UFormField>
+    <UFormField
+      label="Intervalo de cobro"
+      :error="errores.intervalo_pago"
+    >
+      <USelect
+        v-model="form.intervalo_pago"
+        :items="opcionesIntervalo"
+        class="w-full"
+      />
+    </UFormField>
+    <UFormField
+      v-if="form.intervalo_pago === 'personalizado'"
+      label="Días entre cuotas *"
+      :error="errores.intervalo_dias"
+    >
+      <UInput
+        v-model="diasInput"
+        type="number"
+        min="1"
+        step="1"
+        placeholder="Ej: 10"
         class="w-full"
       />
     </UFormField>

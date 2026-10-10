@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import type { Plantilla, PlantillaCreate } from '#shared/types/plantilla'
 import { deletePlantilla, getPlantillas, createPlantilla, updatePlantilla, previsualizarPlantilla } from '~/services/api/plantilla'
+import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 
 definePageMeta({ middleware: 'admin' })
 
@@ -9,7 +10,7 @@ const toast = useToast()
 
 const plantillas = ref<Plantilla[]>([])
 const cargando = ref(false)
-const filtroCanal = ref('')
+const filtroCanal = ref('all')
 const modalEditar = ref(false)
 const modalPrevisualizar = ref(false)
 const plantillaEditando = ref<Plantilla | null>(null)
@@ -17,7 +18,7 @@ const confirmandoEliminar = ref<Plantilla | null>(null)
 const enviando = ref(false)
 
 const CANALES = [
-  { label: 'Todos', value: '' },
+  { label: 'Todos', value: 'all' },
   { label: 'Email', value: 'email' },
   { label: 'SMS', value: 'sms' },
   { label: 'WhatsApp', value: 'whatsapp' }
@@ -45,7 +46,7 @@ const previewResultado = ref<{ asunto: string, cuerpo: string, variables: string
 async function cargar() {
   cargando.value = true
   try {
-    plantillas.value = await getPlantillas((filtroCanal.value || undefined) as never)
+    plantillas.value = await getPlantillas((filtroCanal.value !== 'all' ? filtroCanal.value : undefined) as never)
   } catch {
     toast.add({ title: 'No se pudieron cargar las plantillas', color: 'error' })
   } finally {
@@ -261,7 +262,7 @@ async function previsualizar() {
               variant="ghost"
               size="xs"
               aria-label="Eliminar"
-              @click="confirmandoEliminar = p"
+              @click="() => { confirmandoEliminar = p }"
             />
           </div>
         </div>
@@ -348,7 +349,7 @@ async function previsualizar() {
             color="neutral"
             variant="outline"
             :disabled="enviando"
-            @click="modalEditar = false"
+            @click="() => { modalEditar = false }"
           />
           <UButton
             label="Guardar"
@@ -435,7 +436,7 @@ async function previsualizar() {
             label="Cerrar"
             color="neutral"
             variant="outline"
-            @click="modalPrevisualizar = false"
+            @click="() => { modalPrevisualizar = false }"
           />
           <UButton
             label="Previsualizar"

@@ -54,6 +54,46 @@ export function agregarMeses(fecha: string | Date, meses: number): Date {
   return date
 }
 
+export function agregarDias(fecha: string | Date, dias: number): Date {
+  const base = parsearFechaLocal(fecha) ?? new Date()
+  const date = new Date(base.getFullYear(), base.getMonth(), base.getDate() + dias)
+  return date
+}
+
+/**
+ * RF-076: fecha de vencimiento de la cuota según el intervalo de cobro.
+ * Replica la lógica del backend (fecha_vencimiento_cuota en services/prestamo.py).
+ */
+export function fechaVencimientoCuota(
+  fechaBase: string | Date,
+  numeroCuota: number,
+  intervalo: string = 'mensual',
+  intervaloDias?: number | null
+): Date {
+  if (intervalo === 'quincenal') {
+    return agregarDias(fechaBase, 15 * numeroCuota)
+  }
+  if (intervalo === 'bimestral') {
+    return agregarMeses(fechaBase, 2 * numeroCuota)
+  }
+  if (intervalo === 'personalizado') {
+    return agregarDias(fechaBase, (intervaloDias || 30) * numeroCuota)
+  }
+  return agregarMeses(fechaBase, numeroCuota)
+}
+
+export function etiquetaFrecuencia(intervalo: string | null | undefined, intervaloDias?: number | null): string {
+  const valor = intervalo || 'mensual'
+  if (valor === 'personalizado') {
+    return `cada ${intervaloDias || 30} días`
+  }
+  return {
+    mensual: 'Mensual',
+    quincenal: 'Quincenal',
+    bimestral: 'Bimestral'
+  }[valor] ?? 'Mensual'
+}
+
 export function mesEnEspanol(mes?: number | null): string {
   const meses = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',

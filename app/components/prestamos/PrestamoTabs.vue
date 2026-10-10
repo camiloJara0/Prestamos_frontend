@@ -38,7 +38,9 @@ inicializar()
 
 const cuotas = computed(() => props.prestamo.cuotas ?? [])
 const pagos = computed(() => props.prestamo.pagos ?? [])
-const cuotasPendientes = computed(() => cuotas.value.filter(c => c.estado === 'pendiente'))
+const ESTADOS_PAGABLES = ['pendiente', 'vencido', 'parcial']
+const cuotasPendientes = computed(() => cuotas.value.filter(c => ESTADOS_PAGABLES.includes(c.estado)))
+const esPagable = (estado: unknown) => ESTADOS_PAGABLES.includes(String(estado))
 
 const columnsCuotas = [
   { accessorKey: 'numero_cuota', header: 'N°', sorted: true },
@@ -72,13 +74,13 @@ const columnsCuotas = [
     component: UButton,
     componentProps: (row: Record<string, unknown>) => ({
       icon: 'i-lucide-credit-card',
-      color: row.estado === 'pendiente' ? 'primary' : 'neutral',
+      color: esPagable(row.estado) ? 'primary' : 'neutral',
       variant: 'ghost',
       size: 'xs',
       label: 'Pagar',
-      disabled: row.estado !== 'pendiente',
+      disabled: !esPagable(row.estado),
       onClick: () => {
-        if (row.estado === 'pendiente') {
+        if (esPagable(row.estado)) {
           emit('pagar', row as unknown as PrestamoCuota)
         }
       }
@@ -166,7 +168,7 @@ watch(tabActiva, (tab) => {
   <UTabs
     v-model="tabActiva"
     :items="[
-      { label: `Cuotas (${cuotasPendientes.length} pendientes)`, value: 'cuotas', icon: 'i-lucide-list', slot: 'cuotas' },
+      { label: `Cuotas (${cuotasPendientes.length} por pagar)`, value: 'cuotas', icon: 'i-lucide-list', slot: 'cuotas' },
       { label: `Pagos (${pagos.length})`, value: 'pagos', icon: 'i-lucide-credit-card', slot: 'pagos' },
       { label: `Moras (${morasPrestamo.length})`, value: 'moras', icon: 'i-lucide-alert-triangle', slot: 'moras' },
       { label: 'Notas', value: 'notas', icon: 'i-lucide-file-text', slot: 'notas' }

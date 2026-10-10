@@ -3,6 +3,7 @@ import {
   calcularPrestamo,
   calcularCuotas,
   redondear,
+  restantesCuota,
   sugerirDesglosePago,
   topePago,
   validarCuadrePago
@@ -70,6 +71,40 @@ describe('calcularCuotas', () => {
     })
     expect(cuotas[0].fecha_vencimiento).toBe('2026-02-28')
   })
+
+  it('genera vencimientos quincenales (RF-076)', () => {
+    const cuotas = calcularCuotas({
+      capital_prestado: 1000,
+      interes_total: 100,
+      numero_cuotas: 3,
+      fecha_prestamo: '2026-01-01',
+      intervalo_pago: 'quincenal'
+    })
+    expect(cuotas.map(c => c.fecha_vencimiento)).toEqual(['2026-01-16', '2026-01-31', '2026-02-15'])
+  })
+
+  it('genera vencimientos bimestrales (RF-076)', () => {
+    const cuotas = calcularCuotas({
+      capital_prestado: 1000,
+      interes_total: 100,
+      numero_cuotas: 2,
+      fecha_prestamo: '2026-01-15',
+      intervalo_pago: 'bimestral'
+    })
+    expect(cuotas.map(c => c.fecha_vencimiento)).toEqual(['2026-03-15', '2026-05-15'])
+  })
+
+  it('genera vencimientos personalizados por días (RF-076)', () => {
+    const cuotas = calcularCuotas({
+      capital_prestado: 1000,
+      interes_total: 100,
+      numero_cuotas: 2,
+      fecha_prestamo: '2026-01-01',
+      intervalo_pago: 'personalizado',
+      intervalo_dias: 7
+    })
+    expect(cuotas.map(c => c.fecha_vencimiento)).toEqual(['2026-01-08', '2026-01-15'])
+  })
 })
 
 describe('validarCuadrePago', () => {
@@ -88,6 +123,38 @@ describe('validarCuadrePago', () => {
 describe('topePago', () => {
   it('valor cuota + mora + tolerancia', () => {
     expect(topePago(1000, 50)).toBe(1050.01)
+  })
+
+  it('descuenta abonos previos no devueltos', () => {
+    expect(topePago(1000, 50, 400)).toBe(650.01)
+  })
+
+  it('nunca baja de cero aunque los abonos excedan el valor', () => {
+    expect(topePago(1000, 0, 2000)).toBe(0.01)
+  })
+})
+
+describe('restantesCuota', () => {
+  const cuota = { capital: 300, interes: 100, mora: 50, valor_cuota: 400 }
+
+  it('sin abonos devuelve el desglose completo', () => {
+    expect(restantesCuota(cuota, { capital: 0, interes: 0, mora: 0, total: 0 }))
+      .toEqual({ capital: 300, interes: 100, mora: 50, total: 450 })
+  })
+
+  it('resta abonos por componente y en total', () => {
+    expect(restantesCuota(cuota, { capital: 100, interes: 50, mora: 0, total: 150 }))
+      .toEqual({ capital: 200, interes: 50, mora: 50, total: 300 })
+  })
+
+  it('interés pagado deja el resto listo para pagar solo capital', () => {
+    expect(restantesCuota(cuota, { capital: 0, interes: 100, mora: 0, total: 100 }))
+      .toEqual({ capital: 300, interes: 0, mora: 50, total: 350 })
+  })
+
+  it('no devuelve montos negativos si los abonos exceden un componente', () => {
+    expect(restantesCuota(cuota, { capital: 500, interes: 0, mora: 0, total: 500 }))
+      .toEqual({ capital: 0, interes: 100, mora: 50, total: 0 })
   })
 })
 
