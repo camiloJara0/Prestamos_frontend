@@ -53,3 +53,58 @@ export interface ScoringResultado {
   detalle: string | null
   advertencia: string | null
 }
+
+export type IntervaloPagoPublico = 'mensual' | 'quincenal' | 'bimestral' | 'personalizado'
+
+export interface PlanPublico {
+  id: number
+  nombre: string
+  descripcion: string | null
+  interes_mensual: number
+  max_cuotas: number
+  intervalo_pago: IntervaloPagoPublico
+  intervalo_dias: number | null
+  frecuencia: string
+}
+
+export interface CalendarioItem {
+  numero_cuota: number
+  fecha_vencimiento: string
+  valor_cuota: number
+}
+
+export interface Simulacion {
+  tipo_prestamo_id: number
+  tipo_nombre: string
+  capital: number
+  porcentaje_interes: number
+  numero_cuotas: number
+  interes_total: number
+  monto_total: number
+  valor_cuota: number
+  fecha_primera_cuota: string
+  frecuencia: string
+  calendario: CalendarioItem[]
+}
+
+export interface SolicitudPublicaCreate {
+  nombre: string
+  cedula: string
+  telefono: string
+  email?: string
+  tipo_prestamo_id: number
+  monto_solicitado: number
+  plazo_cuotas: number
+  motivo: string
+}
+
+export interface SolicitudPublicaOut {
+  solicitud_id: number
+  mensaje: string
+  resumen: {
+    tipo_nombre: string
+    monto_solicitado: number
+    plazo_cuotas: number
+    porcentaje_interes: number
+  }
+}

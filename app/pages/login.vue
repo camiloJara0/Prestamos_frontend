@@ -117,13 +117,23 @@ async function ingresar() {
       >
         Ingresar
       </UButton>
-      <div class="text-center">
-        <NuxtLink
-          to="/recuperar"
-          class="text-sm text-purple-200/70 hover:text-white"
-        >
-          ¿Olvidaste tu contraseña?
-        </NuxtLink>
+      <div class="text-center space-y-1">
+        <p>
+          <NuxtLink
+            to="/recuperar"
+            class="text-sm text-purple-200/70 hover:text-white"
+          >
+            ¿Olvidaste tu contraseña?
+          </NuxtLink>
+        </p>
+        <p>
+          <NuxtLink
+            to="/solicitud"
+            class="text-sm text-white font-medium hover:underline"
+          >
+            ¿No tienes cuenta? Simula tu préstamo →
+          </NuxtLink>
+        </p>
       </div>
     </form>
   </div>
