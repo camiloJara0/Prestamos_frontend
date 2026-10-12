@@ -114,7 +114,7 @@ const filtroGlobal = (row: Record<string, unknown>, termino: string) => {
 </script>
 
 <template>
-  <div class="p-6 space-y-4">
+  <div class="p-4 sm:p-6 space-y-4">
     <UiPageHeader
       titulo="Préstamos"
       descripcion="Listado de préstamos con filtros."

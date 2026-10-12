@@ -149,6 +149,15 @@ function valorCelda(row: Record<string, unknown>, col: DataTableColumn): unknown
   return ''
 }
 
+function textoCelda(valor: unknown): string {
+  if (valor === null || valor === undefined || valor === '') return '—'
+  if (typeof valor === 'object') return ''
+  return String(valor)
+}
+
+const columnasValor = computed(() => props.columns.filter(c => !c.component))
+const columnasAccion = computed(() => props.columns.filter(c => c.component))
+
 const columnasTabla = computed(() =>
   props.columns.map(col => ({
     id: col.accessorKey ?? col.header,
@@ -306,13 +315,44 @@ const columnasTabla = computed(() =>
         />
       </div>
 
-      <UTable
-        v-else
-        sticky
-        :data="datosPaginados"
-        :columns="columnasTabla"
-        class="max-h-[62vh]"
-      />
+      <template v-else>
+        <!-- Móvil: tarjetas en lugar de filas -->
+        <div class="space-y-3 md:hidden">
+          <div
+            v-for="(row, i) in datosPaginados"
+            :key="i"
+            class="rounded-xl border border-gray-200 dark:border-gray-800 p-3 space-y-1.5"
+          >
+            <div
+              v-for="col in columnasValor"
+              :key="col.header"
+              class="flex items-start justify-between gap-3 text-sm"
+            >
+              <span class="text-gray-500 dark:text-gray-400 shrink-0">{{ col.header }}</span>
+              <span class="font-medium text-right break-words min-w-0">{{ textoCelda(valorCelda(row, col)) }}</span>
+            </div>
+            <div
+              v-if="columnasAccion.length"
+              class="flex flex-wrap gap-2 pt-1 border-t border-gray-100 dark:border-gray-800 mt-2"
+            >
+              <component
+                :is="col.component"
+                v-for="col in columnasAccion"
+                :key="col.header"
+                v-bind="col.componentProps?.(row) ?? {}"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Escritorio: tabla -->
+        <UTable
+          sticky
+          :data="datosPaginados"
+          :columns="columnasTabla"
+          class="max-h-[62vh] hidden md:block"
+        />
+      </template>
 
       <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-gray-100 dark:border-gray-800">
         <UPagination

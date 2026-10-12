@@ -221,7 +221,7 @@ fetchTodos()
 </script>
 
 <template>
-  <div class="p-6 space-y-4">
+  <div class="p-4 sm:p-6 space-y-4">
     <UiPageHeader
       titulo="Reportes"
       descripcion="Ganancias, pérdidas, cartera, cobranza y exportación."
@@ -422,7 +422,7 @@ fetchTodos()
               titulo="Sin pérdidas registradas"
               descripcion="No se han registrado préstamos perdidos en este periodo."
             />
-            <UTable
+            <UiResponsiveTable
               v-else-if="perdidas?.detalle?.length"
               sticky
               :data="(perdidas?.detalle ?? []) as unknown as Record<string, unknown>[]"
@@ -511,7 +511,7 @@ fetchTodos()
                   Distribución por estado
                 </h3>
               </template>
-              <UTable
+              <UiResponsiveTable
                 sticky
                 :data="filasDistribucion"
                 :columns="[
@@ -528,7 +528,7 @@ fetchTodos()
                   Antigüedad de la cartera
                 </h3>
               </template>
-              <UTable
+              <UiResponsiveTable
                 sticky
                 :data="filasAntiguedad"
                 :columns="[
@@ -557,7 +557,7 @@ fetchTodos()
               titulo="Sin cartera en el periodo"
               descripcion="No hay préstamos que coincidan con el periodo seleccionado."
             />
-            <UTable
+            <UiResponsiveTable
               v-else
               sticky
               :data="filasCartera"
@@ -685,7 +685,7 @@ fetchTodos()
               titulo="Sin cobros en el periodo"
               descripcion="No se han registrado pagos confirmados en el periodo seleccionado."
             />
-            <UTable
+            <UiResponsiveTable
               v-else
               sticky
               :data="filasCobranzaDia"
@@ -818,7 +818,7 @@ fetchTodos()
               titulo="Sin cobros en el periodo"
               descripcion="No se han registrado pagos en el periodo seleccionado."
             />
-            <UTable
+            <UiResponsiveTable
               v-else
               sticky
               :data="filasPagosMetodo"
@@ -843,7 +843,7 @@ fetchTodos()
               titulo="Sin transacciones"
               descripcion="No hay pagos que coincidan con el periodo seleccionado."
             />
-            <UTable
+            <UiResponsiveTable
               v-else
               sticky
               :data="filasPagosDetalle"

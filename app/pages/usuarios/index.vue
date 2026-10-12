@@ -161,7 +161,7 @@ async function confirmarEliminarUsuario() {
 </script>
 
 <template>
-  <div class="p-6 space-y-6">
+  <div class="p-4 sm:p-6 space-y-6">
     <UiPageHeader
       titulo="Usuarios"
       descripcion="Gestión de usuarios del sistema. Solo administradores."
@@ -215,7 +215,7 @@ async function confirmarEliminarUsuario() {
     </UAlert>
 
     <UCard v-else>
-      <UTable
+      <UiResponsiveTable
         sticky
         :data="usuariosFiltrados"
         :columns="[
@@ -246,7 +246,7 @@ async function confirmarEliminarUsuario() {
             />
           </div>
         </template>
-      </UTable>
+      </UiResponsiveTable>
 
       <div
         v-if="usuarios && usuarios.pages > 1"

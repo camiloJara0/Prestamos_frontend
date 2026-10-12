@@ -104,7 +104,7 @@ cargarDatos()
 </script>
 
 <template>
-  <div class="p-6 space-y-6">
+  <div class="p-4 sm:p-6 space-y-6">
     <UiPageHeader
       titulo="Cobranza"
       descripcion="Agenda de cuotas vencidas con saldo, acción sugerida y pago directo."
@@ -195,7 +195,7 @@ cargarDatos()
         class="h-75 rounded-lg"
       />
 
-      <UTable
+      <UiResponsiveTable
         v-else
         sticky
         :data="itemsFiltrados.map(i => ({
@@ -247,7 +247,7 @@ cargarDatos()
             />
           </div>
         </template>
-      </UTable>
+      </UiResponsiveTable>
     </UCard>
 
     <PrestamoPagoModal

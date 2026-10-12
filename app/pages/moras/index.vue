@@ -148,7 +148,7 @@ const columns = [
 </script>
 
 <template>
-  <div class="p-6 space-y-4">
+  <div class="p-4 sm:p-6 space-y-4">
     <UiPageHeader
       titulo="Moras"
       descripcion="La mora se calcula al 1% diario sobre el valor de la cuota por los días de atraso."

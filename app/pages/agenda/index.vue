@@ -258,7 +258,7 @@ const itemsVista: { label: string, value: VistaCalendario }[] = [
 </script>
 
 <template>
-  <div class="p-6 flex flex-col gap-5">
+  <div class="p-4 sm:p-6 flex flex-col gap-5">
     <PageHeader
       titulo="Agenda"
       descripcion="Vencimientos, recogidas, citas y seguimientos en un solo calendario."

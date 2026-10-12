@@ -454,7 +454,7 @@ async function previsualizar() {
               titulo="Sin envíos"
               descripcion="No hay envíos registrados en el periodo."
             />
-            <UTable
+            <UiResponsiveTable
               v-else
               sticky
               :data="filasCanal"
@@ -474,7 +474,7 @@ async function previsualizar() {
               titulo="Sin envíos"
               descripcion="Ninguna plantilla envió mensajes en el periodo."
             />
-            <UTable
+            <UiResponsiveTable
               v-else
               sticky
               :data="filasPlantillaMetrica"
@@ -502,7 +502,7 @@ async function previsualizar() {
         titulo="Sin envíos registrados"
         descripcion="Los mensajes enviados, omitidos y fallidos aparecerán aquí."
       />
-      <UTable
+      <UiResponsiveTable
         v-else
         sticky
         :data="filasHistorial"
@@ -517,7 +517,7 @@ async function previsualizar() {
             {{ row.original.estado }}
           </UBadge>
         </template>
-      </UTable>
+      </UiResponsiveTable>
     </UCard>
 
     <UModal

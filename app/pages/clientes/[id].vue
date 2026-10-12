@@ -122,7 +122,7 @@ const columnsPagos = [
 </script>
 
 <template>
-  <div class="p-6 space-y-6">
+  <div class="p-4 sm:p-6 space-y-6">
     <div v-if="loading">
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <USkeleton

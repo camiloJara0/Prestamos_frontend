@@ -137,7 +137,7 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
         v-if="filasCalendario.length"
         class="max-h-56 overflow-auto rounded-lg border border-white/20"
       >
-        <UTable
+        <UiResponsiveTable
           :data="filasCalendario"
           :columns="[
             { accessorKey: 'numero', header: 'Cuota' },

@@ -2,6 +2,7 @@
 const route = useRoute()
 const auth = useAuthStore()
 const varView = useVarView()
+const esMovil = useEsMovil()
 const colorMode = useColorMode()
 const toast = useToast()
 const calculadoraAbierta = ref(false)
@@ -50,7 +51,7 @@ if (import.meta.client) {
       color="neutral"
       variant="ghost"
       size="sm"
-      @click="varView.toggleAside()"
+      @click="esMovil ? varView.toggleDrawer() : varView.toggleAside()"
     />
 
     <div class="flex items-center gap-1.5 text-sm text-gray-400 min-w-0">

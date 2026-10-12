@@ -145,7 +145,7 @@ const columns = [
 </script>
 
 <template>
-  <div class="p-6 space-y-4">
+  <div class="p-4 sm:p-6 space-y-4">
     <UiPageHeader
       titulo="Historial de pagos"
       descripcion="Pagos de toda la operación con filtros por cliente, fecha y tipo."
@@ -234,7 +234,7 @@ const columns = [
         class="h-64 rounded-lg"
       />
 
-      <UTable
+      <UiResponsiveTable
         v-else
         sticky
         :data="filas"
@@ -262,7 +262,7 @@ const columns = [
             />
           </div>
         </template>
-      </UTable>
+      </UiResponsiveTable>
 
       <div
         v-if="paginacion && paginacion.pages > 1"

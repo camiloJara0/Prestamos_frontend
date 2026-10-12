@@ -152,7 +152,7 @@ async function descargar() {
 </script>
 
 <template>
-  <div class="p-6 space-y-4 max-w-5xl mx-auto">
+  <div class="p-4 sm:p-6 space-y-4 max-w-5xl mx-auto">
     <UiPageHeader
       :titulo="`Solicitud #${solicitudId}`"
       descripcion="Detalle, evaluación y conversión de la solicitud."

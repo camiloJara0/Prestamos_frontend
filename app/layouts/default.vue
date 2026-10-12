@@ -2,6 +2,8 @@
 const syncStore = useSyncStore()
 const offline = useOffline()
 const auth = useAuthStore()
+const varView = useVarView()
+const esMovil = useEsMovil()
 const { needsOnboarding: _, verificarEstado, completado } = useOnboarding()
 const mostrarWizard = ref(false)
 
@@ -37,6 +39,14 @@ onUnmounted(() => {
 
 <template>
   <div class="layout-root">
+    <Transition name="backdrop">
+      <div
+        v-if="esMovil && varView.drawerMovil"
+        class="fixed inset-0 z-40 bg-black/50 md:hidden"
+        @click="varView.cerrarDrawer()"
+      />
+    </Transition>
+
     <LayoutAside />
 
     <div class="layout-content">
@@ -47,6 +57,8 @@ onUnmounted(() => {
         <slot />
       </main>
     </div>
+
+    <LayoutBottomNav />
 
     <AppCommandPalette />
 
@@ -78,7 +90,7 @@ onUnmounted(() => {
   flex: 1;
   overflow-y: auto;
   scroll-behavior: smooth;
-  padding: 1.5rem;
+  padding: 1rem 1rem 5.5rem;
 }
 
 @media (min-width: 768px) {
@@ -108,5 +120,15 @@ onUnmounted(() => {
 
 .layout-main::-webkit-scrollbar-thumb:hover {
   background: #a78bfa;
+}
+
+.backdrop-enter-active,
+.backdrop-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.backdrop-enter-from,
+.backdrop-leave-to {
+  opacity: 0;
 }
 </style>

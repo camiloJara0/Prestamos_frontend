@@ -162,7 +162,7 @@ function formatearTipo(tipo: string) {
 </script>
 
 <template>
-  <div class="p-6 space-y-6">
+  <div class="p-4 sm:p-6 space-y-6">
     <UiPageHeader
       titulo="Capital"
       descripcion="Gestión del capital disponible para préstamos."
@@ -334,7 +334,7 @@ function formatearTipo(tipo: string) {
         descripcion="No hay movimientos de capital registrados."
       />
 
-      <UTable
+      <UiResponsiveTable
         v-else
         sticky
         :data="movimientos.items.map(m => ({

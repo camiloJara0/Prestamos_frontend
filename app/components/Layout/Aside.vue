@@ -12,9 +12,16 @@ interface NavItem {
 
 const varView = useVarView()
 const auth = useAuthStore()
+const esMovil = useEsMovil()
 
 const route = useRoute()
 const { noLeidas, refrescarNoLeidas } = useNotificaciones()
+
+const expandido = computed(() => esMovil.value ? varView.drawerMovil : varView.showAside)
+
+watch(() => route.fullPath, () => {
+  if (esMovil.value) varView.cerrarDrawer()
+})
 
 onMounted(() => {
   refrescarNoLeidas()
@@ -90,7 +97,8 @@ async function cerrarSesion() {
 <template>
   <aside
     class="aside-root relative h-screen w-55 bg-(--aside-bg) flex flex-col overflow-hidden"
-    :class="{ collapsed: !varView.showAside }"
+    :class="{ 'collapsed': !expandido && !esMovil, 'drawer-movil': esMovil, 'drawer-abierto': esMovil && varView.drawerMovil }"
+    :inert="esMovil && !varView.drawerMovil"
   >
     <!-- Logo / Marca -->
     <div class="border-b border-gray-700 flex items-center gap-2.5 p-[20px_14px_16px] min-h-17">
@@ -102,7 +110,7 @@ async function cerrarSesion() {
       </div>
       <Transition name="fade-text">
         <div
-          v-if="varView.showAside"
+          v-if="expandido"
           class="flex flex-col gap-0.5 overflow-hidden text-nowrap"
         >
           <span class=" text-lg font-bold text-white tracking-wide">LoanSoft</span>
@@ -111,14 +119,26 @@ async function cerrarSesion() {
       </Transition>
     </div>
 
-    <!-- Toggle -->
+    <!-- Toggle (escritorio) / Cerrar (móvil) -->
     <button
+      v-if="!esMovil"
       class="toggle-btn absolute top-5 right-2.5 w-6 h-6 rounded-xs border-none bg-transparent text-(--text-label) flex items-center justify-center cursor-pointer"
-      :title="varView.showAside ? 'Contraer menú' : 'Expandir menú'"
-      @click="varView.showAside = !varView.showAside"
+      :title="expandido ? 'Contraer menú' : 'Expandir menú'"
+      @click="varView.toggleAside()"
     >
       <UIcon
-        :name="varView.showAside ? 'i-lucide-panel-left-close' : 'i-lucide-panel-left-open'"
+        :name="expandido ? 'i-lucide-panel-left-close' : 'i-lucide-panel-left-open'"
+        class="toggle-icon"
+      />
+    </button>
+    <button
+      v-else-if="varView.drawerMovil"
+      class="toggle-btn absolute top-5 right-2.5 w-6 h-6 rounded-xs border-none bg-transparent text-(--text-label) flex items-center justify-center cursor-pointer"
+      title="Cerrar menú"
+      @click="varView.cerrarDrawer()"
+    >
+      <UIcon
+        name="i-lucide-x"
         class="toggle-icon"
       />
     </button>
@@ -132,14 +152,14 @@ async function cerrarSesion() {
       >
         <Transition name="fade-text">
           <p
-            v-if="varView.showAside"
+            v-if="expandido"
             class="section-label"
           >
             {{ section.label }}
           </p>
         </Transition>
         <div
-          v-if="!varView.showAside"
+          v-if="!expandido"
           class="section-divider"
         />
 
@@ -156,17 +176,17 @@ async function cerrarSesion() {
           />
           <Transition name="fade-text">
             <span
-              v-if="varView.showAside"
+              v-if="expandido"
               class="nav-label"
             >{{ item.label }}</span>
           </Transition>
           <span
-            v-if="varView.showAside && item.badge"
+            v-if="expandido && item.badge"
             class="nav-badge"
           >{{ item.badge > 99 ? '99+' : item.badge }}</span>
           <Transition name="fade-text">
             <span
-              v-if="varView.showAside && isActive(item)"
+              v-if="expandido && isActive(item)"
               class="active-dot"
             />
           </Transition>
@@ -181,7 +201,7 @@ async function cerrarSesion() {
       </div>
       <Transition name="fade-text">
         <div
-          v-if="varView.showAside"
+          v-if="expandido"
           class="user-info"
         >
           <span class="user-name">{{ auth.user?.nombre ?? 'Usuario' }}</span>
@@ -190,7 +210,7 @@ async function cerrarSesion() {
       </Transition>
       <Transition name="fade-text">
         <UButton
-          v-if="varView.showAside"
+          v-if="expandido"
           icon="i-lucide-log-out"
           color="neutral"
           variant="ghost"
@@ -397,5 +417,24 @@ async function cerrarSesion() {
 .fade-text-leave-to {
   opacity: 0;
   transform: translateX(-6px);
+}
+
+/* -- Drawer móvil (fuera de lienzo) -- */
+@media (max-width: 767px) {
+  .aside-root.drawer-movil {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    width: 16rem;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.35);
+  }
+
+  .aside-root.drawer-movil.drawer-abierto {
+    transform: translateX(0);
+  }
 }
 </style>

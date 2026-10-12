@@ -83,7 +83,7 @@ const columns = [
 </script>
 
 <template>
-  <div class="p-6 space-y-4">
+  <div class="p-4 sm:p-6 space-y-4">
     <UiPageHeader
       titulo="Solicitudes de préstamo"
       descripcion="Flujo de captura, evaluación y conversión de solicitudes en préstamo."

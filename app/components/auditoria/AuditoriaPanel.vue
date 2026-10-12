@@ -167,7 +167,7 @@ const columns = [
         class="h-64 rounded-lg"
       />
 
-      <UTable
+      <UiResponsiveTable
         v-else
         sticky
         :data="filas"
