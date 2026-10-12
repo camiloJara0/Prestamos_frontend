@@ -1,81 +1,38 @@
 <script setup lang="ts">
-import { useNotificaciones } from '~/composables/domain/useNotificaciones'
-import { UButton } from '#components'
-import DataTable from '~/components/ui/DataTable.vue'
+const auth = useAuthStore()
 
-const { notificaciones, loading, error, fetch, marcarComoLeida } = useNotificaciones()
-const formateo = useFormatters()
-const toast = useToast()
+const items = computed(() => [
+  { label: 'Bandeja', value: 'bandeja', icon: 'i-lucide-inbox', slot: 'bandeja' },
+  ...(auth.isAdmin
+    ? [{ label: 'Plantillas', value: 'plantillas', icon: 'i-lucide-layout-template', slot: 'plantillas' }]
+    : [])
+])
 
-async function cargar() {
-  await fetch({ page: 1, limit: 100 })
-}
-cargar()
-
-async function leer(row: Record<string, unknown>) {
-  try {
-    await marcarComoLeida(Number(row.id))
-    toast.add({ title: 'Notificación marcada como leída', color: 'success' })
-  } catch {
-    toast.add({ title: 'No se pudo marcar la notificación', color: 'error' })
-  }
-}
-
-const columns = [
-  { accessorKey: 'id', header: 'ID', sorted: true },
-  {
-    header: 'Estado',
-    cell: (row: Record<string, unknown>) => row.leida ? 'Leída' : 'Sin leer'
-  },
-  { accessorKey: 'titulo', header: 'Título' },
-  { accessorKey: 'mensaje', header: 'Mensaje' },
-  {
-    header: 'Fecha',
-    cell: (row: Record<string, unknown>) => formateo.formatoFecha(String(row.fecha ?? '').slice(0, 10))
-  },
-  {
-    header: 'Acciones',
-    component: UButton,
-    componentProps: (row: Record<string, unknown>) => ({
-      icon: 'i-lucide-check',
-      color: 'neutral',
-      variant: 'ghost',
-      label: 'Marcar leída',
-      disabled: Boolean(row.leida),
-      onClick: () => leer(row)
-    })
-  }
-]
+const { activa, alCambiarTab } = useHubTabs('bandeja', () => items.value.map(i => i.value))
 </script>
 
 <template>
-  <div class="p-6 space-y-4">
+  <div class="p-4 sm:p-6 space-y-4">
     <UiPageHeader
       titulo="Notificaciones"
-      descripcion="Bandeja de notificaciones internas del sistema (RF-023)."
+      descripcion="Bandeja de avisos internos, plantillas de mensajes y recordatorios masivos (RF-023, RF-063)."
       icono="i-lucide-bell"
-    >
-      <template #actions>
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-rotate-cw"
-          @click="cargar"
-        >
-          Actualizar
-        </UButton>
-      </template>
-    </UiPageHeader>
-
-    <DataTable
-      titulo="Bandeja de notificaciones"
-      :data="notificaciones as Record<string, unknown>[]"
-      :columns="columns"
-      :loading="loading"
-      :error="error"
-      :llamar-datos="() => cargar()"
-      exportar-nombre="notificaciones"
-      @retry="cargar"
     />
+
+    <UTabs
+      :model-value="activa"
+      :items="items"
+      @update:model-value="alCambiarTab"
+    >
+      <template #bandeja>
+        <NotificacionesBandejaPanel />
+      </template>
+      <template
+        v-if="auth.isAdmin"
+        #plantillas
+      >
+        <NotificacionesPlantillasPanel />
+      </template>
+    </UTabs>
   </div>
 </template>

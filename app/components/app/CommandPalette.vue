@@ -20,17 +20,25 @@ const allItems = [
   { label: 'Moras', icon: 'i-lucide-alert-triangle', to: '/moras' },
   { label: 'Capital', icon: 'i-lucide-wallet', to: '/capital' },
   { label: 'Parámetros del sistema', icon: 'i-lucide-settings', to: '/configuracion' },
-  { label: 'Plantillas de mensajes', icon: 'i-lucide-layout-template', to: '/plantillas' },
+  { label: 'Plantillas de mensajes', icon: 'i-lucide-layout-template', to: '/notificaciones?tab=plantillas' },
   { label: 'Pagos en línea', icon: 'i-lucide-credit-card', to: '/pagos-online' },
-  { label: 'Auditoría', icon: 'i-lucide-shield-check', to: '/auditoria' },
-  { label: 'Tipos de préstamo', icon: 'i-lucide-tag', to: '/tipos-prestamo' },
-  { label: 'Tipos de pago', icon: 'i-lucide-credit-card', to: '/tipos-pago' },
+  { label: 'Auditoría', icon: 'i-lucide-shield-check', to: '/perfil?tab=auditoria' },
+  { label: 'Tipos de préstamo', icon: 'i-lucide-tag', to: '/configuracion?tab=tipos-prestamo' },
+  { label: 'Tipos de pago', icon: 'i-lucide-credit-card', to: '/configuracion?tab=tipos-pago' },
   { label: 'Cerrar sesión', icon: 'i-lucide-log-out', action: () => cerrarSesion() }
 ]
 
+const rutasSoloAdmin = ['/configuracion', '/capital', '/moras', '/pagos-online', '/usuarios']
+
 const filteredItems = computed(() => {
   return allItems.filter((item) => {
-    if (item.to && !auth.isAdmin && ['/tipos-prestamo', '/tipos-pago', '/capital', '/configuracion', '/auditoria', '/moras', '/plantillas', '/pagos-online'].includes(item.to)) {
+    if (item.to && !auth.isAdmin && rutasSoloAdmin.includes(item.to.split('?')[0] ?? '')) {
+      return false
+    }
+    if (item.to && !auth.isAdmin && item.to.startsWith('/notificaciones?tab=plantillas')) {
+      return false
+    }
+    if (item.to && !auth.isAdmin && item.to.startsWith('/perfil?tab=auditoria')) {
       return false
     }
     return true

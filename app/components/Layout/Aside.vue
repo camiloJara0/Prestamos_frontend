@@ -5,6 +5,7 @@ interface NavItem {
   label: string
   icon: string
   to: string
+  tab?: string
   badge?: number
   admin?: boolean
 }
@@ -36,29 +37,44 @@ const navSections = computed<{ label: string, items: NavItem[] }[]>(() => [
       { label: 'Clientes', icon: 'i-lucide-users', to: '/clientes' },
       { label: 'Cobranza', icon: 'i-lucide-trending-up', to: '/cobranza' },
       { label: 'Agenda', icon: 'i-lucide-calendar', to: '/agenda' },
-      { label: 'Notificaciones', icon: 'i-lucide-bell', to: '/notificaciones', badge: noLeidas.value },
       { label: 'Reportes', icon: 'i-lucide-bar-chart-2', to: '/reportes' }
+    ]
+  },
+  {
+    label: 'Notificaciones',
+    items: [
+      { label: 'Notificaciones', icon: 'i-lucide-bell', to: '/notificaciones', badge: noLeidas.value },
+      ...(auth.isAdmin
+        ? [{ label: 'Plantillas', icon: 'i-lucide-layout-template', to: '/notificaciones', tab: 'plantillas' }]
+        : [])
     ]
   },
   ...(auth.isAdmin
     ? [{
         label: 'Configuración',
         items: [
-          { label: 'Capital', icon: 'i-lucide-wallet', to: '/capital', admin: true },
           { label: 'Parámetros', icon: 'i-lucide-settings', to: '/configuracion', admin: true },
-          { label: 'Plantillas', icon: 'i-lucide-layout-template', to: '/plantillas', admin: true },
-          // Seccion oculta temporalmente { label: 'Pagos en línea', icon: 'i-lucide-credit-card', to: '/pagos-online', admin: true },
-          { label: 'Auditoría', icon: 'i-lucide-shield-check', to: '/auditoria', admin: true },
-          { label: 'Tipos de préstamo', icon: 'i-lucide-tags', to: '/tipos-prestamo', admin: true },
-          { label: 'Tipos de pago', icon: 'i-lucide-list', to: '/tipos-pago', admin: true },
+          { label: 'Tipos de préstamo', icon: 'i-lucide-tags', to: '/configuracion', tab: 'tipos-prestamo', admin: true },
+          { label: 'Tipos de pago', icon: 'i-lucide-list', to: '/configuracion', tab: 'tipos-pago', admin: true },
+          { label: 'Capital', icon: 'i-lucide-wallet', to: '/capital', admin: true },
           { label: 'Moras', icon: 'i-lucide-alert-triangle', to: '/moras', admin: true }
-          // Seccion oculta temporalmente { label: 'Usuarios', icon: 'i-lucide-user-cog', to: '/usuarios', admin: true }
         ]
       }]
-    : [])
+    : []),
+  {
+    label: 'Cuenta',
+    items: [
+      { label: 'Perfil', icon: 'i-lucide-user', to: '/perfil' },
+      ...(auth.isAdmin
+        ? [{ label: 'Auditoría', icon: 'i-lucide-shield-check', to: '/perfil', tab: 'auditoria', admin: true }]
+        : [])
+    ]
+  }
 ])
 
-const isActive = (path: string) => route.path === path
+const tabActual = () => typeof route.query.tab === 'string' ? route.query.tab : undefined
+
+const isActive = (item: NavItem) => route.path === item.to && item.tab === tabActual()
 
 const iniciales = computed(() => {
   const nombre = auth.user?.nombre ?? 'Usuario'
@@ -129,10 +145,10 @@ async function cerrarSesion() {
 
         <NuxtLink
           v-for="item in section.items"
-          :key="item.to"
-          :to="item.to"
+          :key="`${item.to}-${item.tab ?? ''}`"
+          :to="item.tab ? { path: item.to, query: { tab: item.tab } } : item.to"
           class="nav-item"
-          :class="{ active: isActive(item.to) }"
+          :class="{ active: isActive(item) }"
         >
           <UIcon
             :name="item.icon"
@@ -150,7 +166,7 @@ async function cerrarSesion() {
           >{{ item.badge > 99 ? '99+' : item.badge }}</span>
           <Transition name="fade-text">
             <span
-              v-if="varView.showAside && isActive(item.to)"
+              v-if="varView.showAside && isActive(item)"
               class="active-dot"
             />
           </Transition>
