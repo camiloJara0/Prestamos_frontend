@@ -4,6 +4,7 @@ import { useClientes } from '~/composables/domain/useClientes'
 import { useTiposPrestamo } from '~/composables/domain/useTipos'
 import { useCapital } from '~/composables/domain/useCapital'
 import { usePrestamos } from '~/composables/domain/usePrestamos'
+import { generarEventosAgenda } from '~/services/api/prestamo'
 import PrestamoForm from '~/components/prestamos/PrestamoForm.vue'
 
 const props = defineProps<{
@@ -43,6 +44,7 @@ async function guardar(data: PrestamoCreate) {
   enviando.value = true
   try {
     const prestamo = await crear(data)
+    generarEventosAgenda(prestamo.id).catch(() => {})
     toast.add({ title: 'Préstamo creado correctamente', color: 'success' })
     await fetchCapital()
     emit('creado', prestamo.id)

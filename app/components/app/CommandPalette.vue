@@ -14,6 +14,7 @@ const allItems = [
   { label: 'Nueva solicitud', icon: 'i-lucide-file-plus', to: '/solicitudes/nueva' },
   { label: 'Clientes', icon: 'i-lucide-users', to: '/clientes' },
   { label: 'Cobranza', icon: 'i-lucide-phone', to: '/cobranza' },
+  { label: 'Agenda', icon: 'i-lucide-calendar', to: '/agenda' },
   { label: 'Notificaciones', icon: 'i-lucide-bell', to: '/notificaciones' },
   { label: 'Reportes', icon: 'i-lucide-bar-chart-2', to: '/reportes' },
   { label: 'Moras', icon: 'i-lucide-alert-triangle', to: '/moras' },

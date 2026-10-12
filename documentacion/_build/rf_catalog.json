@@ -377,7 +377,7 @@
  "RF-076": {
   "nombre": "Intervalos de cobro en tipos de préstamo",
   "prioridad": "Máxima",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-077": {
   "nombre": "Reporte de pagos para conciliación de caja",
@@ -397,7 +397,7 @@
  "RF-080": {
   "nombre": "Agenda y calendario operativo",
   "prioridad": "Media",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-081": {
   "nombre": "Simulador público de préstamos",

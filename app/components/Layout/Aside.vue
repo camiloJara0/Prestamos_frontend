@@ -35,6 +35,7 @@ const navSections = computed<{ label: string, items: NavItem[] }[]>(() => [
       { label: 'Solicitudes', icon: 'i-lucide-clipboard-list', to: '/solicitudes' },
       { label: 'Clientes', icon: 'i-lucide-users', to: '/clientes' },
       { label: 'Cobranza', icon: 'i-lucide-trending-up', to: '/cobranza' },
+      { label: 'Agenda', icon: 'i-lucide-calendar', to: '/agenda' },
       { label: 'Notificaciones', icon: 'i-lucide-bell', to: '/notificaciones', badge: noLeidas.value },
       { label: 'Reportes', icon: 'i-lucide-bar-chart-2', to: '/reportes' }
     ]

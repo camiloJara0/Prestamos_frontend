@@ -1,4 +1,5 @@
 import type { Prestamo, PrestamoCreate, PrestamoDetalle, PrestamoFiltros, RenovacionCreate, ReestructuracionCreate, ReestructuracionOut, RespuestaMarcarPerdido } from '#shared/types/prestamo'
+import type { GeneracionEventosAgenda } from '#shared/types/agenda'
 import type { RespuestaPaginada } from '#shared/types/paginacion'
 
 export const getPrestamos = async (filtros: PrestamoFiltros = {}): Promise<RespuestaPaginada<Prestamo>> => {
@@ -31,4 +32,8 @@ export const ajustarCapitalPrestamo = async (id: number, nuevoCapital: number) =
 
 export const reestructurarPrestamo = async (id: number, data: ReestructuracionCreate) => {
   return useApi().apiPost<ReestructuracionOut>(`/prestamos/${id}/reestructurar`, data)
+}
+
+export const generarEventosAgenda = async (prestamoId: number): Promise<GeneracionEventosAgenda> => {
+  return useApi().apiPost<GeneracionEventosAgenda>(`/prestamos/${prestamoId}/generar-eventos-agenda`, {})
 }
