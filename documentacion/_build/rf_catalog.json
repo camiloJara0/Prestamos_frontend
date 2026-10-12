@@ -382,7 +382,7 @@
  "RF-077": {
   "nombre": "Reporte de pagos para conciliación de caja",
   "prioridad": "Alta",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-078": {
   "nombre": "Pago parcial de capital o intereses",
@@ -392,7 +392,7 @@
  "RF-079": {
   "nombre": "Mensajería automática con plantillas",
   "prioridad": "Alta",
-  "estado": "Pendiente"
+  "estado": "Completada"
  },
  "RF-080": {
   "nombre": "Agenda y calendario operativo",

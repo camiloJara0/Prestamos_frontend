@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { z } from 'zod'
-import type { Plantilla, PlantillaCreate } from '#shared/types/plantilla'
-import { deletePlantilla, getPlantillas, createPlantilla, updatePlantilla, previsualizarPlantilla } from '~/services/api/plantilla'
+import type { Plantilla, PlantillaCreate, MetricaEnvios, EnvioHistorial } from '#shared/types/plantilla'
+import { deletePlantilla, getPlantillas, createPlantilla, updatePlantilla, previsualizarPlantilla, getMetricasEnvios, getHistorialEnvios } from '~/services/api/plantilla'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 
 definePageMeta({ middleware: 'admin' })
 
 const toast = useToast()
+const formateo = useFormatters()
 
 const plantillas = ref<Plantilla[]>([])
 const cargando = ref(false)
@@ -16,6 +17,12 @@ const modalPrevisualizar = ref(false)
 const plantillaEditando = ref<Plantilla | null>(null)
 const confirmandoEliminar = ref<Plantilla | null>(null)
 const enviando = ref(false)
+
+const metricas = ref<MetricaEnvios | null>(null)
+const historial = ref<EnvioHistorial[]>([])
+const cargandoMetricas = ref(false)
+const filtroDesde = ref('')
+const filtroHasta = ref('')
 
 const CANALES = [
   { label: 'Todos', value: 'all' },
@@ -54,6 +61,86 @@ async function cargar() {
   }
 }
 cargar()
+
+async function cargarMetricas() {
+  cargandoMetricas.value = true
+  try {
+    const rango: { desde?: string, hasta?: string } = {}
+    if (filtroDesde.value) rango.desde = filtroDesde.value
+    if (filtroHasta.value) rango.hasta = filtroHasta.value
+    const [m, h] = await Promise.allSettled([
+      getMetricasEnvios(rango),
+      getHistorialEnvios({ ...rango, limit: 50 })
+    ])
+    if (m.status === 'fulfilled') metricas.value = m.value
+    if (h.status === 'fulfilled') historial.value = h.value
+    if (m.status === 'rejected' || h.status === 'rejected') {
+      toast.add({ title: 'No se pudieron cargar las métricas de envíos', color: 'error' })
+    }
+  } finally {
+    cargandoMetricas.value = false
+  }
+}
+cargarMetricas()
+
+const filasCanal = computed(() => Object.entries(metricas.value?.por_canal ?? {}).map(([canal, c]) => ({
+  canal,
+  enviado: String(c.enviado),
+  omitido: String(c.omitido),
+  fallido: String(c.fallido),
+  total: String(c.total ?? 0)
+})))
+
+const columnsCanal = [
+  { accessorKey: 'canal', header: 'Canal' },
+  { accessorKey: 'enviado', header: 'Enviados' },
+  { accessorKey: 'omitido', header: 'Omitidos' },
+  { accessorKey: 'fallido', header: 'Fallidos' },
+  { accessorKey: 'total', header: 'Total' }
+]
+
+const filasPlantillaMetrica = computed(() => (metricas.value?.por_plantilla ?? []).map(p => ({
+  plantilla: p.nombre,
+  clave: p.clave,
+  enviado: String(p.enviado),
+  omitido: String(p.omitido),
+  fallido: String(p.fallido),
+  total: String(p.total ?? 0)
+})))
+
+const columnsPlantillaMetrica = [
+  { accessorKey: 'plantilla', header: 'Plantilla' },
+  { accessorKey: 'clave', header: 'Clave' },
+  { accessorKey: 'enviado', header: 'Enviados' },
+  { accessorKey: 'omitido', header: 'Omitidos' },
+  { accessorKey: 'fallido', header: 'Fallidos' },
+  { accessorKey: 'total', header: 'Total' }
+]
+
+const filasHistorial = computed(() => historial.value.map((e) => {
+  const hora = String(e.fecha).includes(' ') ? String(e.fecha).split(' ')[1]?.slice(0, 5) : ''
+  return {
+    fecha: `${formateo.formatoFecha(e.fecha)}${hora ? ' ' + hora : ''}`,
+    canal: e.canal,
+    plantilla: e.clave ?? '—',
+    destinatario: e.destinatario || '—',
+    estado: e.estado,
+    motivo: e.motivo ?? '—'
+  }
+}))
+
+const columnsHistorial = [
+  { accessorKey: 'fecha', header: 'Fecha' },
+  { accessorKey: 'canal', header: 'Canal' },
+  { accessorKey: 'plantilla', header: 'Plantilla' },
+  { accessorKey: 'destinatario', header: 'Destinatario' },
+  { accessorKey: 'estado', header: 'Estado' },
+  { accessorKey: 'motivo', header: 'Motivo' }
+]
+
+function colorEstadoEnvio(estado: string) {
+  return estado === 'enviado' ? 'success' : estado === 'omitido' ? 'warning' : 'error'
+}
 
 function abrirCrear() {
   plantillaEditando.value = null
@@ -274,6 +361,170 @@ async function previsualizar() {
       class="text-center py-10 text-gray-500 dark:text-gray-400 text-sm"
     >
       No hay plantillas para este filtro.
+    </UCard>
+
+    <UCard>
+      <template #header>
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 class="font-bold">
+              Métricas de envíos
+            </h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+              {{ metricas?.periodo ?? 'Todos los periodos' }} — RF-079
+            </p>
+          </div>
+          <div class="flex items-end gap-2">
+            <UFormField label="Desde">
+              <UInput
+                v-model="filtroDesde"
+                type="date"
+              />
+            </UFormField>
+            <UFormField label="Hasta">
+              <UInput
+                v-model="filtroHasta"
+                type="date"
+              />
+            </UFormField>
+            <UButton
+              color="primary"
+              icon="i-lucide-search"
+              :loading="cargandoMetricas"
+              @click="cargarMetricas"
+            >
+              Aplicar
+            </UButton>
+          </div>
+        </div>
+      </template>
+
+      <div class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <USkeleton
+            v-if="cargandoMetricas"
+            class="h-22 rounded-xl"
+          />
+          <UiStatCard
+            v-else
+            titulo="Enviados"
+            :valor="String(metricas?.resumen?.enviado ?? 0)"
+            icono="i-lucide-send"
+            color="success"
+          />
+          <USkeleton
+            v-if="cargandoMetricas"
+            class="h-22 rounded-xl"
+          />
+          <UiStatCard
+            v-else
+            titulo="Omitidos"
+            :valor="String(metricas?.resumen?.omitido ?? 0)"
+            icono="i-lucide-pause"
+            color="warning"
+          />
+          <USkeleton
+            v-if="cargandoMetricas"
+            class="h-22 rounded-xl"
+          />
+          <UiStatCard
+            v-else
+            titulo="Fallidos"
+            :valor="String(metricas?.resumen?.fallido ?? 0)"
+            icono="i-lucide-x-circle"
+            color="error"
+          />
+          <USkeleton
+            v-if="cargandoMetricas"
+            class="h-22 rounded-xl"
+          />
+          <UiStatCard
+            v-else
+            titulo="Tasa de éxito"
+            :valor="`${metricas?.resumen?.tasa_exito ?? 0}%`"
+            icono="i-lucide-percent"
+            color="info"
+            :footer="`${metricas?.resumen?.total ?? 0} envíos en total`"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <UCard>
+            <template #header>
+              <h3 class="font-bold">
+                Por canal
+              </h3>
+            </template>
+            <EmptyState
+              v-if="!filasCanal.length && !cargandoMetricas"
+              icono="i-lucide-radio"
+              titulo="Sin envíos"
+              descripcion="No hay envíos registrados en el periodo."
+            />
+            <UTable
+              v-else
+              sticky
+              :data="filasCanal"
+              :columns="columnsCanal"
+            />
+          </UCard>
+
+          <UCard>
+            <template #header>
+              <h3 class="font-bold">
+                Por plantilla
+              </h3>
+            </template>
+            <EmptyState
+              v-if="!filasPlantillaMetrica.length && !cargandoMetricas"
+              icono="i-lucide-layout-template"
+              titulo="Sin envíos"
+              descripcion="Ninguna plantilla envió mensajes en el periodo."
+            />
+            <UTable
+              v-else
+              sticky
+              :data="filasPlantillaMetrica"
+              :columns="columnsPlantillaMetrica"
+            />
+          </UCard>
+        </div>
+      </div>
+    </UCard>
+
+    <UCard>
+      <template #header>
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold">
+            Historial de envíos
+          </h3>
+          <span class="text-sm text-gray-500">
+            {{ historial.length }} registros
+          </span>
+        </div>
+      </template>
+      <EmptyState
+        v-if="!historial.length && !cargandoMetricas"
+        icono="i-lucide-history"
+        titulo="Sin envíos registrados"
+        descripcion="Los mensajes enviados, omitidos y fallidos aparecerán aquí."
+      />
+      <UTable
+        v-else
+        sticky
+        :data="filasHistorial"
+        :columns="columnsHistorial"
+        class="max-h-[40vh]"
+      >
+        <template #estado-cell="{ row }">
+          <UBadge
+            :color="colorEstadoEnvio(row.original.estado)"
+            variant="subtle"
+          >
+            {{ row.original.estado }}
+          </UBadge>
+        </template>
+      </UTable>
     </UCard>
 
     <UModal

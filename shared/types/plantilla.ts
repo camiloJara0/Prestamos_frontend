@@ -29,3 +29,39 @@ export interface PlantillaPreviewOut {
   cuerpo: string
   variables: string[]
 }
+
+export interface ConteoPorEstado {
+  enviado: number
+  omitido: number
+  fallido: number
+  total?: number
+}
+
+export interface MetricaEnvios {
+  periodo: string
+  resumen: ConteoPorEstado & { total: number, tasa_exito: number }
+  por_canal: Record<string, ConteoPorEstado>
+  por_plantilla: (ConteoPorEstado & { clave: string, nombre: string })[]
+}
+
+export type EstadoEnvio = 'enviado' | 'omitido' | 'fallido'
+
+export interface EnvioHistorial {
+  id: number
+  fecha: string
+  canal: CanalMensaje
+  destinatario: string
+  asunto: string | null
+  estado: EstadoEnvio
+  motivo: string | null
+  plantilla_id: number | null
+  clave: string | null
+}
+
+export interface FiltroEnvios {
+  plantilla_id?: number
+  canal?: CanalMensaje | string
+  desde?: string
+  hasta?: string
+  limit?: number
+}

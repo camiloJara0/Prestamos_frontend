@@ -1,5 +1,8 @@
 import type {
   CanalMensaje,
+  EnvioHistorial,
+  FiltroEnvios,
+  MetricaEnvios,
   Plantilla,
   PlantillaCreate,
   PlantillaPreview,
@@ -25,4 +28,12 @@ export const deletePlantilla = async (id: number) => {
 
 export const previsualizarPlantilla = async (data: PlantillaPreview) => {
   return useApi().apiPost<PlantillaPreviewOut>('/plantillas/previsualizar', data)
+}
+
+export const getMetricasEnvios = async (params: { desde?: string, hasta?: string } = {}) => {
+  return useApi().apiGet<MetricaEnvios>('/plantillas/metricas', { query: { ...params } })
+}
+
+export const getHistorialEnvios = async (params: FiltroEnvios = {}) => {
+  return useApi().apiGet<EnvioHistorial[]>('/plantillas/envios', { query: { ...params } })
 }
