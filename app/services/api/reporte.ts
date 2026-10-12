@@ -1,4 +1,4 @@
-import type { ReporteGanancias, ReportePerdidas, ReporteCobranza, ReporteCartera, FiltrosReporte, ReporteTipo, ReporteFormato } from '#shared/types/reporte'
+import type { ReporteGanancias, ReportePerdidas, ReporteCobranza, ReporteCartera, ReportePagos, FiltrosReporte, ReporteTipo, ReporteFormato } from '#shared/types/reporte'
 
 export const getReporteGanancias = async (params: FiltrosReporte = {}) => {
   return useApi().apiGet<ReporteGanancias>('/reportes/ganancias', { query: { ...params } })
@@ -14,6 +14,10 @@ export const getReporteCartera = async (params: { desde?: string, hasta?: string
 
 export const getReporteCobranza = async (params: { desde?: string, hasta?: string } = {}) => {
   return useApi().apiGet<ReporteCobranza>('/reportes/cobranza', { query: { ...params } })
+}
+
+export const getReportePagos = async (params: FiltrosReporte = {}) => {
+  return useApi().apiGet<ReportePagos>('/reportes/pagos', { query: { ...params } })
 }
 
 export const descargarReporte = async (tipo: ReporteTipo, formato: ReporteFormato, params: FiltrosReporte = {}) => {

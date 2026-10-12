@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useReportes } from '~/composables/domain/useReportes'
+import { getTiposPago } from '~/services/api/tipo'
 import type { ReporteTipo } from '#shared/types/reporte'
 
 definePageMeta({
@@ -14,6 +15,7 @@ const {
   perdidas,
   cartera,
   cobranza,
+  pagos,
   loading,
   error,
   descargando,
@@ -21,11 +23,14 @@ const {
   descargar
 } = useReportes()
 
-type TabActiva = 'ganancias' | 'perdidas' | 'cartera' | 'cobranza'
+type TabActiva = 'ganancias' | 'perdidas' | 'cartera' | 'cobranza' | 'pagos'
 const tabActiva = ref<TabActiva>('ganancias')
 
 const filtroMes = ref('#')
 const filtroAnio = ref('#')
+const filtroTipoPago = ref('#')
+
+const tiposPago = ref<{ label: string, value: string }[]>([{ label: 'Todos', value: '#' }])
 
 const meses = [
   { label: 'Todos', value: '#' },
@@ -64,13 +69,16 @@ function paramsFiltro() {
     params.desde = `${anio}-${mes}-01`
     params.hasta = `${anio}-${mes}-${String(ultimoDia).padStart(2, '0')}`
   }
+  if (filtroTipoPago.value !== '#') params.tipo_pago_id = Number(filtroTipoPago.value)
   return params
 }
 
 function paramsExport(tipo: ReporteTipo) {
   const p = paramsFiltro()
-  if (tipo === 'cartera' || tipo === 'cobranza') {
-    return { desde: p.desde as string | undefined, hasta: p.hasta as string | undefined }
+  if (tipo === 'cartera' || tipo === 'cobranza' || tipo === 'pagos') {
+    const rango: { desde?: string, hasta?: string, tipo_pago_id?: number } = { desde: p.desde as string | undefined, hasta: p.hasta as string | undefined }
+    if (tipo === 'pagos') rango.tipo_pago_id = p.tipo_pago_id as number | undefined
+    return rango
   }
   return { mes: p.mes as number | undefined, anio: p.anio as number | undefined }
 }
@@ -82,6 +90,7 @@ function aplicarFiltros() {
 function limpiarFiltros() {
   filtroMes.value = '#'
   filtroAnio.value = '#'
+  filtroTipoPago.value = '#'
   fetchTodos()
 }
 
@@ -150,6 +159,64 @@ const columnsCobranzaDia = [
   { accessorKey: 'total', header: 'Total' }
 ]
 
+const filasPagosMetodo = computed(() => (pagos.value?.totales_por_metodo ?? []).map(m => ({
+  metodo: m.metodo,
+  cantidad: String(m.cantidad),
+  capital: formateo.formatoMoneda(m.capital),
+  interes: formateo.formatoMoneda(m.interes),
+  mora: formateo.formatoMoneda(m.mora),
+  total: formateo.formatoMoneda(m.total)
+})))
+
+const columnsPagosMetodo = [
+  { accessorKey: 'metodo', header: 'Método' },
+  { accessorKey: 'cantidad', header: 'Pagos' },
+  { accessorKey: 'capital', header: 'Capital' },
+  { accessorKey: 'interes', header: 'Interés' },
+  { accessorKey: 'mora', header: 'Mora' },
+  { accessorKey: 'total', header: 'Total' }
+]
+
+const filasPagosDetalle = computed(() => (pagos.value?.detalle ?? []).map(d => ({
+  fecha: formateo.formatoFecha(d.fecha),
+  referencia: d.referencia_recibo,
+  cliente: d.cliente,
+  prestamo: `#${d.prestamo_id}`,
+  cuota: d.numero_cuota ? `#${d.numero_cuota}` : '—',
+  metodo: d.metodo,
+  capital: formateo.formatoMoneda(d.capital),
+  interes: formateo.formatoMoneda(d.interes),
+  mora: formateo.formatoMoneda(d.mora),
+  total: formateo.formatoMoneda(d.total)
+})))
+
+const columnsPagosDetalle = [
+  { accessorKey: 'fecha', header: 'Fecha' },
+  { accessorKey: 'referencia', header: 'Recibo' },
+  { accessorKey: 'cliente', header: 'Cliente' },
+  { accessorKey: 'prestamo', header: 'Préstamo' },
+  { accessorKey: 'cuota', header: 'Cuota' },
+  { accessorKey: 'metodo', header: 'Método' },
+  { accessorKey: 'capital', header: 'Capital' },
+  { accessorKey: 'interes', header: 'Interés' },
+  { accessorKey: 'mora', header: 'Mora' },
+  { accessorKey: 'total', header: 'Total' }
+]
+
+async function cargarTiposPago() {
+  try {
+    const respuesta = await getTiposPago({ limit: 100 })
+    const filas = Array.isArray(respuesta) ? respuesta : (respuesta?.items ?? [])
+    tiposPago.value = [
+      { label: 'Todos', value: '#' },
+      ...filas.map(t => ({ label: t.nombre, value: String(t.id) }))
+    ]
+  } catch {
+    tiposPago.value = [{ label: 'Todos', value: '#' }]
+  }
+}
+
+cargarTiposPago()
 fetchTodos()
 </script>
 
@@ -173,6 +240,15 @@ fetchTodos()
           <USelect
             v-model="filtroAnio"
             :items="aniosDisponibles"
+          />
+        </UFormField>
+        <UFormField
+          v-if="tabActiva === 'pagos'"
+          label="Método de pago"
+        >
+          <USelect
+            v-model="filtroTipoPago"
+            :items="tiposPago"
           />
         </UFormField>
         <UButton
@@ -208,7 +284,8 @@ fetchTodos()
         { label: 'Ganancias', value: 'ganancias', icon: 'i-lucide-trending-up', slot: 'ganancias' },
         { label: 'Pérdidas', value: 'perdidas', icon: 'i-lucide-trending-down', slot: 'perdidas' },
         { label: 'Cartera', value: 'cartera', icon: 'i-lucide-briefcase', slot: 'cartera' },
-        { label: 'Cobranza', value: 'cobranza', icon: 'i-lucide-hand-coins', slot: 'cobranza' }
+        { label: 'Cobranza', value: 'cobranza', icon: 'i-lucide-hand-coins', slot: 'cobranza' },
+        { label: 'Pagos', value: 'pagos', icon: 'i-lucide-receipt', slot: 'pagos' }
       ]"
     >
       <template #ganancias>
@@ -633,6 +710,164 @@ fetchTodos()
               variant="outline"
               :loading="descargando"
               @click="exportar('cobranza', 'pdf')"
+            />
+          </div>
+        </div>
+      </template>
+
+      <template #pagos>
+        <div class="space-y-4">
+          <UAlert
+            v-if="pagos?.nota"
+            icon="i-lucide-info"
+            color="info"
+            :title="pagos.nota"
+          />
+          <UAlert
+            v-if="(pagos?.devueltos?.cantidad ?? 0) > 0"
+            icon="i-lucide-rotate-ccw"
+            color="warning"
+            :title="`${pagos?.devueltos?.cantidad ?? 0} pago(s) devuelto(s) por ${formateo.formatoMoneda(pagos?.devueltos?.total ?? 0)} — excluidos de los totales`"
+          />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <USkeleton
+              v-if="loading"
+              class="h-22 rounded-xl"
+            />
+            <UiStatCard
+              v-else
+              titulo="Total cobrado"
+              :valor="formateo.formatoMoneda(pagos?.total_general?.total ?? 0)"
+              icono="i-lucide-circle-dollar-sign"
+              color="success"
+              :footer="pagos?.periodo ?? 'Todos los periodos'"
+            />
+            <USkeleton
+              v-if="loading"
+              class="h-22 rounded-xl"
+            />
+            <UiStatCard
+              v-else
+              titulo="Capital"
+              :valor="formateo.formatoMoneda(pagos?.total_general?.capital ?? 0)"
+              icono="i-lucide-coins"
+              color="primary"
+            />
+            <USkeleton
+              v-if="loading"
+              class="h-22 rounded-xl"
+            />
+            <UiStatCard
+              v-else
+              titulo="Interés"
+              :valor="formateo.formatoMoneda(pagos?.total_general?.interes ?? 0)"
+              icono="i-lucide-percent"
+              color="info"
+            />
+            <USkeleton
+              v-if="loading"
+              class="h-22 rounded-xl"
+            />
+            <UiStatCard
+              v-else
+              titulo="Mora"
+              :valor="formateo.formatoMoneda(pagos?.total_general?.mora ?? 0)"
+              icono="i-lucide-alert-triangle"
+              color="warning"
+            />
+            <USkeleton
+              v-if="loading"
+              class="h-22 rounded-xl"
+            />
+            <UiStatCard
+              v-else
+              titulo="Pagos registrados"
+              :valor="String(pagos?.total_general?.cantidad ?? 0)"
+              icono="i-lucide-receipt"
+              color="neutral"
+            />
+            <USkeleton
+              v-if="loading"
+              class="h-22 rounded-xl"
+            />
+            <UiStatCard
+              v-else
+              titulo="Devueltos (excluidos)"
+              :valor="String(pagos?.devueltos?.cantidad ?? 0)"
+              icono="i-lucide-rotate-ccw"
+              color="error"
+              :footer="formateo.formatoMoneda(pagos?.devueltos?.total ?? 0)"
+            />
+          </div>
+
+          <UCard>
+            <template #header>
+              <div class="flex justify-between items-center">
+                <h3 class="font-bold">
+                  Totales por método de pago
+                </h3>
+                <span class="text-sm text-gray-500">
+                  {{ pagos?.totales_por_metodo?.length ?? 0 }} métodos
+                </span>
+              </div>
+            </template>
+            <EmptyState
+              v-if="!pagos?.totales_por_metodo?.length && !loading"
+              icono="i-lucide-receipt"
+              titulo="Sin cobros en el periodo"
+              descripcion="No se han registrado pagos en el periodo seleccionado."
+            />
+            <UTable
+              v-else
+              sticky
+              :data="filasPagosMetodo"
+              :columns="columnsPagosMetodo"
+            />
+          </UCard>
+
+          <UCard>
+            <template #header>
+              <div class="flex justify-between items-center">
+                <h3 class="font-bold">
+                  Detalle por transacción
+                </h3>
+                <span class="text-sm text-gray-500">
+                  {{ pagos?.detalle?.length ?? 0 }} registros
+                </span>
+              </div>
+            </template>
+            <EmptyState
+              v-if="!pagos?.detalle?.length && !loading"
+              icono="i-lucide-file-search"
+              titulo="Sin transacciones"
+              descripcion="No hay pagos que coincidan con el periodo seleccionado."
+            />
+            <UTable
+              v-else
+              sticky
+              :data="filasPagosDetalle"
+              :columns="columnsPagosDetalle"
+              class="max-h-[40vh]"
+            />
+          </UCard>
+
+          <div class="flex justify-end gap-2">
+            <UButton
+              label="Exportar Excel"
+              icon="i-lucide-file-spreadsheet"
+              color="success"
+              variant="outline"
+              :loading="descargando"
+              @click="exportar('pagos', 'excel')"
+            />
+            <UButton
+              label="Exportar PDF"
+              icon="i-lucide-file-text"
+              color="error"
+              variant="outline"
+              :loading="descargando"
+              @click="exportar('pagos', 'pdf')"
             />
           </div>
         </div>

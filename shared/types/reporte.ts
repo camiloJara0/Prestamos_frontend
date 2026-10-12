@@ -21,7 +21,7 @@ export type ReportePerdidas = {
   detalle: DetallePerdida[]
 }
 
-export type ReporteTipo = 'ganancias' | 'perdidas' | 'cartera' | 'cobranza'
+export type ReporteTipo = 'ganancias' | 'perdidas' | 'cartera' | 'cobranza' | 'pagos'
 export type ReporteFormato = 'excel' | 'pdf'
 
 export type FiltrosReporte = {
@@ -29,6 +29,7 @@ export type FiltrosReporte = {
   anio?: number
   desde?: string
   hasta?: string
+  tipo_pago_id?: number
 }
 
 export type DetalleCartera = {
@@ -109,4 +110,49 @@ export type ReporteCobranza = {
   cuotas_por_vencer: CuotaCobranza[]
   cuotas_vencidas: CuotaCobranza[]
   cuotas_pagadas: CuotaCobranza[]
+}
+
+export type TotalMetodoPagos = {
+  tipo_pago_id: number
+  metodo: string
+  cantidad: number
+  capital: number
+  interes: number
+  mora: number
+  total: number
+}
+
+export type TotalesGeneralesPagos = {
+  cantidad: number
+  capital: number
+  interes: number
+  mora: number
+  total: number
+}
+
+export type PagosDevueltos = {
+  cantidad: number
+  total: number
+}
+
+export type DetallePagoReporte = {
+  fecha: string
+  referencia_recibo: string
+  cliente: string
+  prestamo_id: number
+  numero_cuota: number | null
+  metodo: string
+  capital: number
+  interes: number
+  mora: number
+  total: number
+}
+
+export type ReportePagos = {
+  periodo: string
+  nota: string | null
+  totales_por_metodo: TotalMetodoPagos[]
+  total_general: TotalesGeneralesPagos
+  devueltos: PagosDevueltos
+  detalle: DetallePagoReporte[]
 }
