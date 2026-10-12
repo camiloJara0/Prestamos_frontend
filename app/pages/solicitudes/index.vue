@@ -30,7 +30,7 @@ async function cargar() {
 cargar()
 
 Promise.all([
-  getClientes({ page: 1, limit: 500 }).then(r => (clientes.value = r.items)).catch(() => {}),
+  getClientes({ page: 1, limit: 100 }).then(r => (clientes.value = r.items)).catch(() => {}),
   getTiposPrestamo({ page: 1, limit: 100 }).then(r => (tipos.value = r.items)).catch(() => {})
 ])
 

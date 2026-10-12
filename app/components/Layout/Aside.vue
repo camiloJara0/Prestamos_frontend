@@ -47,12 +47,12 @@ const navSections = computed<{ label: string, items: NavItem[] }[]>(() => [
           { label: 'Capital', icon: 'i-lucide-wallet', to: '/capital', admin: true },
           { label: 'Parámetros', icon: 'i-lucide-settings', to: '/configuracion', admin: true },
           { label: 'Plantillas', icon: 'i-lucide-layout-template', to: '/plantillas', admin: true },
-          { label: 'Pagos en línea', icon: 'i-lucide-credit-card', to: '/pagos-online', admin: true },
+          // Seccion oculta temporalmente { label: 'Pagos en línea', icon: 'i-lucide-credit-card', to: '/pagos-online', admin: true },
           { label: 'Auditoría', icon: 'i-lucide-shield-check', to: '/auditoria', admin: true },
           { label: 'Tipos de préstamo', icon: 'i-lucide-tags', to: '/tipos-prestamo', admin: true },
           { label: 'Tipos de pago', icon: 'i-lucide-list', to: '/tipos-pago', admin: true },
-          { label: 'Moras', icon: 'i-lucide-alert-triangle', to: '/moras', admin: true },
-          { label: 'Usuarios', icon: 'i-lucide-user-cog', to: '/usuarios', admin: true }
+          { label: 'Moras', icon: 'i-lucide-alert-triangle', to: '/moras', admin: true }
+          // Seccion oculta temporalmente { label: 'Usuarios', icon: 'i-lucide-user-cog', to: '/usuarios', admin: true }
         ]
       }]
     : [])

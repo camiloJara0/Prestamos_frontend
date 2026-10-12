@@ -110,7 +110,7 @@ watch(() => props.open, async (abierto) => {
 
   if (clientes.value.length === 0) {
     try {
-      clientes.value = (await getClientes({ page: 1, limit: 500 })).items
+      clientes.value = (await getClientes({ page: 1, limit: 100 })).items
     } catch {
       clientes.value = []
     }
@@ -130,7 +130,7 @@ async function alCambiarCliente(valor: number | null | undefined) {
 async function cargarPrestamos(clienteId: number) {
   cargandoPrestamos.value = true
   try {
-    prestamos.value = (await getPrestamos({ cliente_id: clienteId, page: 1, limit: 200 })).items
+    prestamos.value = (await getPrestamos({ cliente_id: clienteId, page: 1, limit: 100 })).items
   } catch {
     prestamos.value = []
   } finally {

@@ -3,6 +3,7 @@ import type {
   EstadoEvento,
   EventoAgenda,
   EventoAgendaCreate,
+  FiltroAgenda,
   TipoCitaCreate,
   TipoEvento,
   VistaCalendario
@@ -228,24 +229,24 @@ async function borrarTipoCita(id: number) {
 }
 
 const itemsTipoFiltro = [
-  { label: 'Todos los tipos', value: '' as const },
+  { label: 'Todos los tipos', value: 'all' as const },
   ...(Object.keys(ETIQUETAS_EVENTO) as TipoEvento[]).map(t => ({ label: ETIQUETAS_EVENTO[t], value: t }))
 ]
 
 const itemsEstadoFiltro = [
-  { label: 'Todos los estados', value: '' as const },
+  { label: 'Todos los estados', value: 'all' as const },
   { label: 'Pendiente', value: 'pendiente' as const },
   { label: 'Completado', value: 'completado' as const },
   { label: 'Cancelado', value: 'cancelado' as const },
   { label: 'Vencido', value: 'vencido' as const }
 ]
 
-const filtroTipo = ref<'' | TipoEvento>('')
-const filtroEstado = ref<'' | EstadoEvento>('')
+const filtroTipo = ref<FiltroAgenda | TipoEvento>('all')
+const filtroEstado = ref<FiltroAgenda | EstadoEvento>('all')
 
 watch([filtroTipo, filtroEstado], () => {
-  filtros.value.tipo = filtroTipo.value || undefined
-  filtros.value.estado = filtroEstado.value || undefined
+  filtros.value.tipo = filtroTipo.value !== 'all' ? filtroTipo.value : undefined
+  filtros.value.estado = filtroEstado.value !== 'all' ? filtroEstado.value : undefined
   cargar()
 })
 
@@ -269,7 +270,7 @@ const itemsVista: { label: string, value: VistaCalendario }[] = [
           color="neutral"
           variant="outline"
           icon="i-lucide-tags"
-          @click="modalTiposAbierto = true"
+          @click="() => { modalTiposAbierto = true }"
         />
         <UButton
           label="Nuevo evento"
@@ -298,6 +299,13 @@ const itemsVista: { label: string, value: VistaCalendario }[] = [
 
       <div class="flex items-center gap-1">
         <UButton
+          label="Hoy"
+          color="neutral"
+          variant="subtle"
+          size="sm"
+          @click="irHoy"
+        />
+        <UButton
           icon="i-lucide-chevron-left"
           color="neutral"
           variant="ghost"
@@ -305,13 +313,7 @@ const itemsVista: { label: string, value: VistaCalendario }[] = [
           title="Anterior"
           @click="navegar(-1)"
         />
-        <UButton
-          label="Hoy"
-          color="neutral"
-          variant="subtle"
-          size="sm"
-          @click="irHoy"
-        />
+        <span class="ml-2 text-sm font-semibold capitalize">{{ mesLegible }}</span>
         <UButton
           icon="i-lucide-chevron-right"
           color="neutral"
@@ -320,7 +322,6 @@ const itemsVista: { label: string, value: VistaCalendario }[] = [
           title="Siguiente"
           @click="navegar(1)"
         />
-        <span class="ml-2 text-sm font-semibold capitalize">{{ mesLegible }}</span>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 ml-auto">

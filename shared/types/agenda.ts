@@ -2,6 +2,9 @@ export type TipoEvento = 'cuota_vence' | 'recogida' | 'cita' | 'seguimiento' | '
 
 export type EstadoEvento = 'pendiente' | 'completado' | 'cancelado' | 'vencido'
 
+/** Sentinelas de UI para "sin filtro" en los selects de la agenda. */
+export type FiltroAgenda = 'all'
+
 export type EstadoTipoCita = 'activo' | 'inactivo'
 
 export type VistaCalendario = 'dia' | 'semana' | 'mes'

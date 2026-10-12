@@ -36,7 +36,7 @@ const form = reactive({
 const errores = ref<Record<string, string>>({})
 
 Promise.all([
-  getClientes({ page: 1, limit: 500 }).then(r => (clientes.value = r.items.filter(c => c.estado === 'activo'))),
+  getClientes({ page: 1, limit: 100 }).then(r => (clientes.value = r.items.filter(c => c.estado === 'activo'))),
   getTiposPrestamo({ page: 1, limit: 100 }).then(r => (tipos.value = r.items.filter(t => t.estado === 'activo')))
 ]).finally(() => (cargandoCatalogos.value = false))
 

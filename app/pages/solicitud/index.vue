@@ -72,7 +72,7 @@ async function enviarSolicitud(datos: DatosSolicitudPublica) {
 </script>
 
 <template>
-  <div class="w-full max-w-5xl py-10 space-y-10">
+  <div class="w-full max-w-5xl py-10 space-y-10 overflow-y-auto">
     <header class="text-center space-y-3">
       <UBadge
         color="warning"
