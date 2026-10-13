@@ -21,6 +21,7 @@ const allItems = [
   { label: 'Capital', icon: 'i-lucide-wallet', to: '/capital' },
   { label: 'Parámetros del sistema', icon: 'i-lucide-settings', to: '/configuracion' },
   { label: 'Plantillas de mensajes', icon: 'i-lucide-layout-template', to: '/notificaciones?tab=plantillas' },
+  { label: 'Recordatorios masivos', icon: 'i-lucide-alarm-clock', to: '/notificaciones?tab=recordatorios' },
   { label: 'Pagos en línea', icon: 'i-lucide-credit-card', to: '/pagos-online' },
   { label: 'Auditoría', icon: 'i-lucide-shield-check', to: '/perfil?tab=auditoria' },
   { label: 'Tipos de préstamo', icon: 'i-lucide-tag', to: '/configuracion?tab=tipos-prestamo' },
@@ -35,10 +36,7 @@ const filteredItems = computed(() => {
     if (item.to && !auth.isAdmin && rutasSoloAdmin.includes(item.to.split('?')[0] ?? '')) {
       return false
     }
-    if (item.to && !auth.isAdmin && item.to.startsWith('/notificaciones?tab=plantillas')) {
-      return false
-    }
-    if (item.to && !auth.isAdmin && item.to.startsWith('/perfil?tab=auditoria')) {
+    if (item.to && !auth.isAdmin && item.to.includes('?tab=')) {
       return false
     }
     return true

@@ -52,7 +52,10 @@ const navSections = computed<{ label: string, items: NavItem[] }[]>(() => [
     items: [
       { label: 'Notificaciones', icon: 'i-lucide-bell', to: '/notificaciones', badge: noLeidas.value },
       ...(auth.isAdmin
-        ? [{ label: 'Plantillas', icon: 'i-lucide-layout-template', to: '/notificaciones', tab: 'plantillas' }]
+        ? [
+            { label: 'Plantillas', icon: 'i-lucide-layout-template', to: '/notificaciones', tab: 'plantillas' },
+            { label: 'Recordatorios', icon: 'i-lucide-alarm-clock', to: '/notificaciones', tab: 'recordatorios' }
+          ]
         : [])
     ]
   },

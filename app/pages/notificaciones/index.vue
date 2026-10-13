@@ -4,7 +4,10 @@ const auth = useAuthStore()
 const items = computed(() => [
   { label: 'Bandeja', value: 'bandeja', icon: 'i-lucide-inbox', slot: 'bandeja' },
   ...(auth.isAdmin
-    ? [{ label: 'Plantillas', value: 'plantillas', icon: 'i-lucide-layout-template', slot: 'plantillas' }]
+    ? [
+        { label: 'Plantillas', value: 'plantillas', icon: 'i-lucide-layout-template', slot: 'plantillas' },
+        { label: 'Recordatorios', value: 'recordatorios', icon: 'i-lucide-alarm-clock', slot: 'recordatorios' }
+      ]
     : [])
 ])
 
@@ -32,6 +35,12 @@ const { activa, alCambiarTab } = useHubTabs('bandeja', () => items.value.map(i =
         #plantillas
       >
         <NotificacionesPlantillasPanel />
+      </template>
+      <template
+        v-if="auth.isAdmin"
+        #recordatorios
+      >
+        <NotificacionesRecordatoriosPanel />
       </template>
     </UTabs>
   </div>
