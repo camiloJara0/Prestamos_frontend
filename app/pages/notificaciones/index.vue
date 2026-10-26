@@ -18,7 +18,7 @@ const { activa, alCambiarTab } = useHubTabs('bandeja', () => items.value.map(i =
   <div class="p-4 sm:p-6 space-y-4">
     <UiPageHeader
       titulo="Notificaciones"
-      descripcion="Bandeja de avisos internos, plantillas de mensajes y recordatorios masivos (RF-023, RF-063)."
+      descripcion="Bandeja de avisos internos, plantillas de mensajes y recordatorios masivos."
       icono="i-lucide-bell"
     />
 

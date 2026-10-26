@@ -5,6 +5,7 @@ export type Cliente = {
   nombre: string
   cedula: string
   telefono?: string | null
+  email?: string | null
   direccion?: string | null
   persona_referencia?: string | null
   telefono_referencia?: string | null
@@ -16,6 +17,7 @@ export type ClienteCreate = {
   nombre: string
   cedula: string
   telefono?: string | null
+  email?: string | null
   direccion?: string | null
   persona_referencia?: string | null
   telefono_referencia?: string | null

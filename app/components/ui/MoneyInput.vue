@@ -40,7 +40,7 @@ const alEscribir = (event: Event) => {
     return
   }
 
-  const numero = Number(soloDigitos) / 100
+  const numero = Number(soloDigitos)
   texto.value = formatear(numero)
   emit('update:modelValue', Number.isFinite(numero) ? numero : null)
 }
@@ -48,12 +48,13 @@ const alEscribir = (event: Event) => {
 watch(
   () => props.modelValue,
   (valor) => {
-    if (valor == null) {
-      texto.value = ''
-    } else if (typeof valor === 'number') {
-      texto.value = valor > 0 ? formatear(valor) : ''
-    } else {
-      texto.value = valor ? formatear(Number(valor)) : ''
+    const nuevoTexto =
+      valor == null
+        ? ''
+        : formatear(Number(valor))
+
+    if (texto.value !== nuevoTexto) {
+      texto.value = nuevoTexto
     }
   },
   { immediate: true }

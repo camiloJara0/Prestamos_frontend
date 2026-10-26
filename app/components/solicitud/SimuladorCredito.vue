@@ -130,7 +130,7 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
 
       <p class="text-xs text-purple-100/80">
         Plan {{ simulacion.tipo_nombre }} con interés del {{ simulacion.porcentaje_interes }}% por cuota,
-        pagos {{ simulacion.frecuencia }}. Cálculo idéntico a un préstamo real (RF-081).
+        pagos {{ simulacion.frecuencia }}. Cálculo idéntico a un préstamo real.
       </p>
 
       <div

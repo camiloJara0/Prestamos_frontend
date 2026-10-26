@@ -91,7 +91,7 @@ async function enviar() {
   <div class="p-4 sm:p-6 max-w-3xl mx-auto space-y-4">
     <UiPageHeader
       titulo="Nueva solicitud"
-      descripcion="Registra la solicitud de préstamo de un cliente activo (RF-020)."
+      descripcion="Registra la solicitud de préstamo de un cliente activo."
       icono="i-lucide-file-plus"
     >
       <template #actions>

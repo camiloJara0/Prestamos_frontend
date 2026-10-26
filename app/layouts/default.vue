@@ -58,7 +58,9 @@ onUnmounted(() => {
       </main>
     </div>
 
-    <LayoutBottomNav />
+    <div class="md:hidden">
+      <LayoutBottomNav />
+    </div>
 
     <AppCommandPalette />
 

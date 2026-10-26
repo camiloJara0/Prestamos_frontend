@@ -114,7 +114,7 @@ function confirmar() {
         class="mb-4"
         color="warning"
         icon="i-lucide-alert-triangle"
-        title="Aplica solo a préstamos en mora. Se generan cuotas nuevas vinculadas al préstamo original sin cancelar el histórico; una reestructuración posterior cierra la anterior (RF-035)."
+        title="Aplica solo a préstamos en mora. Se generan cuotas nuevas vinculadas al préstamo original sin cancelar el histórico; una reestructuración posterior cierra la anterior."
       />
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

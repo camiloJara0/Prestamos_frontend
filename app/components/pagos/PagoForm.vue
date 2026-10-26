@@ -343,6 +343,7 @@ watch(() => props.cuotaInicial, (c) => {
           <UInput
             v-model="form.fecha_pago"
             type="date"
+            class="w-full"
           />
         </UFormField>
 
@@ -414,11 +415,12 @@ watch(() => props.cuotaInicial, (c) => {
         <div class="mt-3 flex items-center gap-3">
           <UBadge
             :color="validacion.valido ? 'success' : 'error'"
-            variant="subtle"
+            variant="outline"
+            size="xs"
           >
             {{ validacion.valido ? 'Desglose válido' : (validacion.razon ?? `Diferencia: ${formatoMoneda(validacion.diferencia)}`) }}
           </UBadge>
-          <span class="text-xs text-gray-500">
+          <span class="text-[10px] text-gray-500">
             Capital ({{ formatoMoneda(cuotaSeleccionada.capital) }}) + Interés ({{ formatoMoneda(cuotaSeleccionada.interes) }}) + Mora = Valor pagado
           </span>
         </div>
@@ -428,6 +430,7 @@ watch(() => props.cuotaInicial, (c) => {
         <UInput
           v-model="form.observaciones"
           placeholder="Opcional"
+          class="w-full"
         />
       </UFormField>
     </template>

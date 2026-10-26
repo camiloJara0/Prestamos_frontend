@@ -210,13 +210,13 @@ async function descargar() {
                   color="error"
                   variant="soft"
                   icon="i-lucide-x"
-                  @click="modalDecision = 'rechazar'"
+                  @click="() => {modalDecision = 'rechazar'}"
                 />
                 <UButton
                   label="Aprobar"
                   color="success"
                   icon="i-lucide-check"
-                  @click="modalDecision = 'aprobar'"
+                  @click="() => {modalDecision = 'aprobar'}"
                 />
               </div>
             </div>
@@ -383,7 +383,7 @@ async function descargar() {
                   color="primary"
                   icon="i-lucide-pen-line"
                   size="sm"
-                  @click="modalFirmar = true"
+                  @click="() => {modalFirmar = true}"
                 />
               </div>
             </div>
@@ -412,7 +412,7 @@ async function descargar() {
                   Se requiere contrato firmado antes de convertir.
                 </template>
                 <template v-else>
-                  Genera el préstamo con las cuotas calculadas (RF-022).
+                  Genera el préstamo con las cuotas calculadas.
                 </template>
               </p>
             </div>
@@ -429,7 +429,7 @@ async function descargar() {
               label="Convertir en préstamo"
               color="success"
               icon="i-lucide-arrow-right-circle"
-              @click="modalConvertir = true"
+              @click="() => {modalConvertir = true}"
             />
           </div>
         </UCard>
@@ -464,7 +464,7 @@ async function descargar() {
             color="neutral"
             variant="outline"
             :disabled="accionando"
-            @click="modalDecision = null"
+            @click="() => {modalDecision = null}"
           />
           <UButton
             :label="modalDecision === 'aprobar' ? 'Aprobar' : 'Rechazar'"
@@ -523,7 +523,7 @@ async function descargar() {
             color="neutral"
             variant="outline"
             :disabled="accionando"
-            @click="modalConvertir = false"
+            @click="() => {modalConvertir = false}"
           />
           <UButton
             label="Convertir"
@@ -578,7 +578,7 @@ async function descargar() {
             color="neutral"
             variant="outline"
             :disabled="accionando"
-            @click="modalFirmar = false"
+            @click="() => {modalFirmar = false}"
           />
           <UButton
             label="Firmar"

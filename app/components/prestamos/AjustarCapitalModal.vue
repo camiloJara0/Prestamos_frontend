@@ -70,7 +70,7 @@ function confirmar() {
         class="mb-4"
         color="info"
         icon="i-lucide-info"
-        title="El servidor recalcula intereses y cuotas con el nuevo capital y registra el ajuste como movimiento de capital con trazabilidad de usuario (RF-034)."
+        title="El servidor recalcula intereses y cuotas con el nuevo capital y registra el ajuste como movimiento de capital con trazabilidad de usuario."
       />
 
       <div class="grid grid-cols-1 gap-4">

@@ -57,7 +57,8 @@ const guardandoCapital = ref(false)
 const clienteForm = reactive({
   nombre: '',
   cedula: '',
-  telefono: ''
+  telefono: '',
+  email: ''
 })
 const erroresCliente = ref<Record<string, string>>({})
 const guardandoCliente = ref(false)
@@ -182,13 +183,15 @@ async function guardarCliente() {
     await crearCliente({
       nombre: clienteForm.nombre,
       cedula: clienteForm.cedula,
-      telefono: clienteForm.telefono || null
+      telefono: clienteForm.telefono || null,
+      email: clienteForm.email || null
     })
     clientesCreados.value.push({ nombre: clienteForm.nombre, cedula: clienteForm.cedula })
     toast.add({ title: 'Cliente creado', color: 'success' })
     clienteForm.nombre = ''
     clienteForm.cedula = ''
     clienteForm.telefono = ''
+    clienteForm.email = ''
     await fetchClientes()
   } catch {
     toast.add({ title: 'No se pudo crear el cliente', color: 'error' })
@@ -292,6 +295,7 @@ async function finalizar() {
               <UInput
                 v-model="tipoPrestamoForm.nombre"
                 placeholder="Ej: Personal"
+                class="w-full"
               />
             </UFormField>
             <UFormField
@@ -302,6 +306,7 @@ async function finalizar() {
               <UInput
                 v-model="tipoPrestamoForm.descripcion"
                 placeholder="Descripción breve"
+                class="w-full"
               />
             </UFormField>
             <UFormField
@@ -313,6 +318,7 @@ async function finalizar() {
                 type="number"
                 min="0"
                 step="0.5"
+                class="w-full"
               />
             </UFormField>
             <UFormField
@@ -323,6 +329,7 @@ async function finalizar() {
                 v-model.number="tipoPrestamoForm.max_cuotas"
                 type="number"
                 min="1"
+                class="w-full"
               />
             </UFormField>
           </div>
@@ -366,6 +373,7 @@ async function finalizar() {
             <UInput
               v-model="tipoPagoForm.nombre"
               placeholder="Ej: Efectivo, Transferencia"
+                class="w-full"
             />
           </UFormField>
           <UFormField
@@ -375,6 +383,7 @@ async function finalizar() {
             <UInput
               v-model="tipoPagoForm.descripcion"
               placeholder="Descripción breve"
+                class="w-full"
             />
           </UFormField>
           <UButton
@@ -416,6 +425,7 @@ async function finalizar() {
             <UInput
               v-model="capitalForm.descripcion"
               placeholder="Ej: Capital inicial del negocio"
+                class="w-full"
             />
           </UFormField>
           <UButton
@@ -459,6 +469,7 @@ async function finalizar() {
             <UInput
               v-model="clienteForm.nombre"
               placeholder="Nombre del cliente"
+                class="w-full"
             />
           </UFormField>
           <UFormField
@@ -468,12 +479,21 @@ async function finalizar() {
             <UInput
               v-model="clienteForm.cedula"
               placeholder="Número de cédula"
+                class="w-full"
             />
           </UFormField>
           <UFormField label="Teléfono">
             <UInput
               v-model="clienteForm.telefono"
               placeholder="Opcional"
+                class="w-full"
+            />
+          </UFormField>
+          <UFormField label="Email">
+            <UInput
+              v-model="clienteForm.email"
+              placeholder="Opcional"
+                class="w-full"
             />
           </UFormField>
           <UButton

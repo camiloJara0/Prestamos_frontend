@@ -133,7 +133,7 @@ const columns = [
   <div class="p-4 sm:p-6 space-y-4">
     <UiPageHeader
       titulo="Pagos en línea"
-      descripcion="Transacciones de la pasarela (piloto): la confirmación registra el pago y descuenta la cuota (RF-064)."
+      descripcion="Transacciones de la pasarela (piloto): la confirmación registra el pago y descuenta la cuota."
       icono="i-lucide-credit-card"
     >
       <template #actions>

@@ -18,6 +18,7 @@ const schema = z.object({
   nombre: z.string().min(1, 'El nombre es requerido').max(100, 'Máximo 100 caracteres'),
   cedula: z.string().min(1, 'La cédula es requerida').max(20, 'Máximo 20 caracteres'),
   telefono: z.string().max(20, 'Máximo 20 caracteres').optional().or(z.literal('')),
+  email: z.string().email('Email inválido').max(100, 'Máximo 100 caracteres').optional().or(z.literal('')),
   direccion: z.string().max(200, 'Máximo 200 caracteres').optional().or(z.literal('')),
   persona_referencia: z.string().max(100, 'Máximo 100 caracteres').optional().or(z.literal('')),
   telefono_referencia: z.string().max(20, 'Máximo 20 caracteres').optional().or(z.literal('')),
@@ -33,7 +34,8 @@ const form = reactive({
   persona_referencia: props.cliente?.persona_referencia ?? '',
   telefono_referencia: props.cliente?.telefono_referencia ?? '',
   observaciones: props.cliente?.observaciones ?? '',
-  estado: props.cliente?.estado ?? 'activo'
+  estado: props.cliente?.estado ?? 'activo',
+  email: props.cliente?.email ?? ''
 } as {
   nombre: string
   cedula: string
@@ -43,6 +45,7 @@ const form = reactive({
   telefono_referencia: string
   observaciones: string
   estado: EstadoCliente
+  email: string
 })
 
 const errores = ref<Record<string, string>>({})
@@ -63,7 +66,7 @@ function limpiarCampo(campo: string) {
 }
 
 function validar() {
-  const resultado = schema.safeParse({ ...form, telefono: form.telefono || undefined, direccion: form.direccion || undefined, persona_referencia: form.persona_referencia || undefined, telefono_referencia: form.telefono_referencia || undefined, observaciones: form.observaciones || undefined })
+  const resultado = schema.safeParse({ ...form, telefono: form.telefono || undefined, direccion: form.direccion || undefined, persona_referencia: form.persona_referencia || undefined, telefono_referencia: form.telefono_referencia || undefined, observaciones: form.observaciones || undefined, email: form.email || undefined })
 
   if (!resultado.success) {
     errores.value = {}
@@ -84,7 +87,8 @@ function submit() {
     direccion: form.direccion || null,
     persona_referencia: form.persona_referencia || null,
     telefono_referencia: form.telefono_referencia || null,
-    observaciones: form.observaciones || null
+    observaciones: form.observaciones || null,
+    email: form.email || null
   })
 }
 
@@ -126,6 +130,17 @@ defineExpose({ submit, validar })
         v-model="form.telefono"
         placeholder="Teléfono"
         icon="i-lucide-phone"
+      />
+    </UFormField>
+    <UFormField
+      label="Email *"
+      :error="errores.email"
+    >
+      <UInput
+        v-model="form.email"
+        placeholder="Email"
+        icon="i-lucide-mail"
+        @update:model-value="() => limpiarCampo('email')"
       />
     </UFormField>
     <UFormField

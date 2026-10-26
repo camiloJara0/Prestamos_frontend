@@ -364,7 +364,7 @@ async function previsualizar() {
               Métricas de envíos
             </h3>
             <p class="text-xs text-gray-500 dark:text-gray-400">
-              {{ metricas?.periodo ?? 'Todos los periodos' }} — RF-079
+              {{ metricas?.periodo ?? 'Todos los periodos' }}
             </p>
           </div>
           <div class="flex items-end gap-2">

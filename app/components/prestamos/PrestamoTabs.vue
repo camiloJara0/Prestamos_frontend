@@ -86,23 +86,23 @@ const columnsCuotas = [
       }
     })
   },
-  {
-    header: 'En línea',
-    component: UButton,
-    componentProps: (row: Record<string, unknown>) => ({
-      icon: 'i-lucide-wifi',
-      color: row.estado === 'pendiente' ? 'success' : 'neutral',
-      variant: 'soft',
-      size: 'xs',
-      label: 'Pagar en línea',
-      disabled: row.estado !== 'pendiente',
-      onClick: () => {
-        if (row.estado === 'pendiente') {
-          emit('pagoOnline', row as unknown as PrestamoCuota)
-        }
-      }
-    })
-  }
+  // {
+  //   header: 'En línea',
+  //   component: UButton,
+  //   componentProps: (row: Record<string, unknown>) => ({
+  //     icon: 'i-lucide-wifi',
+  //     color: row.estado === 'pendiente' ? 'success' : 'neutral',
+  //     variant: 'soft',
+  //     size: 'xs',
+  //     label: 'Pagar en línea',
+  //     disabled: row.estado !== 'pendiente',
+  //     onClick: () => {
+  //       if (row.estado === 'pendiente') {
+  //         emit('pagoOnline', row as unknown as PrestamoCuota)
+  //       }
+  //     }
+  //   })
+  // }
 ]
 
 const columnsPagos = [
