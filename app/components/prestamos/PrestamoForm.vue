@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { z } from 'zod'
 import { calcularPrestamo, calcularCuotas } from '~/utils/calculadoraPrestamo'
-import type { Cliente } from '#shared/types/clientes'
-import type { TipoPrestamo } from '#shared/types/tipo_prestamo'
+import { createCliente } from '~/services/api/clientes'
+import { createTipoPrestamo } from '~/services/api/tipo'
+import type { Cliente, ClienteCreate } from '#shared/types/clientes'
+import type { TipoPrestamo, TipoPrestamoCreate } from '#shared/types/tipo_prestamo'
 import type { PrestamoCreate } from '#shared/types/prestamo'
 
 const props = withDefaults(defineProps<{
@@ -18,6 +20,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   guardar: [data: PrestamoCreate]
 }>()
+
+const toast = useToast()
 
 const schema = z.object({
   cliente_id: z.number().positive('Selecciona un cliente'),
@@ -42,13 +46,27 @@ const errores = ref<Record<string, string>>({})
 const busquedaCliente = ref('')
 const clienteDropdownAbierto = ref(false)
 
+// Catálogos ampliados con los registros creados desde el propio formulario
+// (crear cliente / crear tipo de préstamo sin salir del paso).
+const clientesNuevos = ref<Cliente[]>([])
+const tiposNuevos = ref<TipoPrestamo[]>([])
+
+const todosClientes = computed(() => [...props.clientes, ...clientesNuevos.value])
+const todosTipos = computed(() => [...props.tiposPrestamo, ...tiposNuevos.value])
+
 const clientesFiltrados = computed(() => {
   const t = busquedaCliente.value.trim().toLowerCase()
-  if (!t) return props.clientes
-  return props.clientes.filter(c =>
+  if (!t) return todosClientes.value
+  return todosClientes.value.filter(c =>
     c.nombre.toLowerCase().includes(t) || c.cedula.toLowerCase().includes(t)
   )
 })
+
+const listTiposPrestamo = computed(() =>
+  todosTipos.value
+    .filter(t => t.estado === 'activo')
+    .map(t => ({ label: t.nombre, value: t.id }))
+)
 
 const capitalInsuficiente = computed(() =>
   (form.capital_prestado ?? 0) > props.capitalDisponible
@@ -77,7 +95,7 @@ const cuotasPreview = computed(() => {
 })
 
 const tipoSeleccionado = computed(() =>
-  props.tiposPrestamo.find(t => t.id === form.tipo_prestamo_id)
+  todosTipos.value.find(t => t.id === form.tipo_prestamo_id)
 )
 
 const capitalInput = computed({
@@ -102,7 +120,7 @@ const cuotasInput = computed({
 })
 
 watch(() => form.tipo_prestamo_id, (id) => {
-  const tipo = props.tiposPrestamo.find(t => t.id === id)
+  const tipo = todosTipos.value.find(t => t.id === id)
   if (tipo?.interes_mensual != null) {
     form.porcentaje_interes = tipo.interes_mensual
   }
@@ -115,6 +133,63 @@ function seleccionarCliente(cliente: Cliente) {
   form.cliente_id = cliente.id
   busquedaCliente.value = cliente.nombre
   clienteDropdownAbierto.value = false
+}
+
+// --- Crear cliente desde el propio formulario ---
+const modalClienteAbierto = ref(false)
+const guardandoCliente = ref(false)
+const erroresCliente = ref<Record<string, string>>({})
+const clienteFormRef = ref<{ submit: () => void } | null>(null)
+
+function abrirModalCliente() {
+  clienteDropdownAbierto.value = false
+  erroresCliente.value = {}
+  modalClienteAbierto.value = true
+}
+
+async function guardarClienteNuevo(data: ClienteCreate) {
+  guardandoCliente.value = true
+  try {
+    const cliente = await createCliente(data)
+    clientesNuevos.value = [...clientesNuevos.value, cliente]
+    seleccionarCliente(cliente)
+    modalClienteAbierto.value = false
+    toast.add({ title: `Cliente "${cliente.nombre}" creado`, color: 'success' })
+  } catch (e) {
+    const err = e as { detail?: string, field?: string }
+    const detalle = err.detail ?? 'No se pudo crear el cliente'
+    if (err.field) {
+      erroresCliente.value = { [err.field]: detalle }
+    }
+    toast.add({ title: detalle, color: 'error' })
+  } finally {
+    guardandoCliente.value = false
+  }
+}
+
+// --- Crear tipo de préstamo desde el propio formulario ---
+const modalTipoAbierto = ref(false)
+const guardandoTipo = ref(false)
+const tipoFormRef = ref<{ submit: () => void } | null>(null)
+
+function abrirModalTipo() {
+  modalTipoAbierto.value = true
+}
+
+async function guardarTipoNuevo(data: TipoPrestamoCreate) {
+  guardandoTipo.value = true
+  try {
+    const tipo = await createTipoPrestamo(data)
+    tiposNuevos.value = [...tiposNuevos.value, tipo]
+    form.tipo_prestamo_id = tipo.id
+    modalTipoAbierto.value = false
+    toast.add({ title: `Tipo de préstamo "${tipo.nombre}" creado`, color: 'success' })
+  } catch (e) {
+    const detalle = (e as { detail?: string }).detail ?? 'No se pudo crear el tipo de préstamo'
+    toast.add({ title: detalle, color: 'error' })
+  } finally {
+    guardandoTipo.value = false
+  }
 }
 
 function validar() {
@@ -176,6 +251,14 @@ defineExpose({ submit, validar, form })
             class="absolute z-10 w-full mt-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg max-h-60 overflow-y-auto"
           >
             <button
+              type="button"
+              class="w-full text-left px-3 py-2 text-sm hover:bg-purple-50 dark:hover:bg-purple-950/30 flex items-center"
+              @click="abrirModalCliente"
+            >
+              <span class="text-xs text-gray-400"><UIcon name="i-lucide-plus" /></span>
+              <span class="font-medium ml-2">Crear Nuevo</span>
+            </button>
+            <button
               v-for="cliente in clientesFiltrados"
               :key="cliente.id"
               type="button"
@@ -199,12 +282,22 @@ defineExpose({ submit, validar, form })
         label="Tipo de préstamo *"
         :error="errores.tipo_prestamo_id"
       >
-        <USelect
-          v-model="form.tipo_prestamo_id"
-          :items="tiposPrestamo.filter(t => t.estado === 'activo').map(t => ({ label: t.nombre, value: t.id }))"
-          placeholder="Selecciona un tipo"
-          class="w-full"
-        />
+        <div class="flex gap-2 w-full">
+          <USelect
+            v-model="form.tipo_prestamo_id"
+            :items="listTiposPrestamo"
+            placeholder="Selecciona un tipo"
+            class="w-full"
+          />
+          <UButton
+            type="button"
+            color="neutral"
+            variant="subtle"
+            icon="i-lucide-plus"
+            title="Crear tipo de préstamo"
+            @click="abrirModalTipo"
+          />
+        </div>
       </UFormField>
 
       <UFormField label="Fecha del préstamo *">
@@ -345,4 +438,63 @@ defineExpose({ submit, validar, form })
       </div>
     </div>
   </form>
+
+  <UModal
+    v-model:open="modalClienteAbierto"
+    title="Crear cliente"
+    description="Registra el cliente y selecciónalo en el préstamo."
+  >
+    <template #body>
+      <ClientesClienteForm
+        ref="clienteFormRef"
+        :error-campo="erroresCliente"
+        @guardar="guardarClienteNuevo"
+      />
+    </template>
+    <template #footer>
+      <div class="flex justify-end gap-2 w-full">
+        <UButton
+          color="neutral"
+          variant="soft"
+          label="Cancelar"
+          @click="modalClienteAbierto = false"
+        />
+        <UButton
+          color="primary"
+          label="Guardar cliente"
+          :loading="guardandoCliente"
+          @click="clienteFormRef?.submit()"
+        />
+      </div>
+    </template>
+  </UModal>
+
+  <UModal
+    v-model:open="modalTipoAbierto"
+    title="Crear tipo de préstamo"
+    description="Define el plan y selecciónalo en el préstamo."
+  >
+    <template #body>
+      <TiposTipoPrestamoForm
+        ref="tipoFormRef"
+        @guardar="guardarTipoNuevo"
+      />
+    </template>
+    <template #footer>
+      <div class="flex justify-end gap-2 w-full">
+        <UButton
+          color="neutral"
+          variant="soft"
+          label="Cancelar"
+          @click="modalTipoAbierto = false"
+        />
+        <UButton
+          color="primary"
+          label="Guardar tipo"
+          :loading="guardandoTipo"
+          @click="tipoFormRef?.submit()"
+        />
+      </div>
+    </template>
+  </UModal>
 </template>

@@ -10,14 +10,31 @@ type Metadato = {
   sufijo: string
   icono: string
   entero?: boolean
+  opciones?: { label: string, value: string }[]
 }
 
 const metadatos: Record<string, Metadato> = {
   tasa_mora_diaria: {
     titulo: 'Tasa de mora diaria',
-    descripcion: 'Porcentaje diario que se aplica a las cuotas vencidas. Los procesos de mora leen este valor antes de calcular.',
+    descripcion: 'Porcentaje diario que se aplica a las cuotas vencidas cuando el modo de mora es "porcentaje".',
     sufijo: '%',
     icono: 'i-lucide-percent'
+  },
+  mora_tipo: {
+    titulo: 'Modo de mora diaria',
+    descripcion: 'Define si la mora diaria se calcula como porcentaje de la cuota o como un valor fijo por día de atraso.',
+    sufijo: 'modo',
+    icono: 'i-lucide-scale',
+    opciones: [
+      { label: 'Porcentaje (% de la cuota)', value: 'porcentaje' },
+      { label: 'Valor fijo por día', value: 'fijo' }
+    ]
+  },
+  mora_valor_fijo: {
+    titulo: 'Mora fija por día',
+    descripcion: 'Valor fijo cobrado por cada día de atraso cuando el modo de mora es "fijo" (ej. 3000).',
+    sufijo: 'monto',
+    icono: 'i-lucide-banknote'
   },
   interes_minimo: {
     titulo: 'Interés mínimo',
@@ -61,6 +78,9 @@ function validar(clave: string, valor: string): string | null {
   const meta = metadatos[clave]
   const limpio = valor.trim()
   if (limpio === '') return 'El valor es obligatorio'
+  if (meta?.opciones) {
+    return meta.opciones.some(o => o.value === limpio) ? null : 'Selecciona una opción válida'
+  }
   const numero = Number(limpio)
   if (!Number.isFinite(numero)) return 'Debe ser un valor numérico'
   if (numero < 0) return 'No puede ser negativo'
@@ -145,7 +165,14 @@ async function guardar(c: Configuracion) {
           :error="errores[c.clave] || undefined"
         >
           <div class="flex gap-2 w-full">
+            <USelect
+              v-if="metadatos[c.clave]?.opciones"
+              v-model="valores[c.clave]"
+              :items="metadatos[c.clave]?.opciones"
+              class="w-full"
+            />
             <UInput
+              v-else
               v-model="valores[c.clave]"
               type="number"
               :min="0"

@@ -118,12 +118,11 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async logout() {
+      const token = this.accessToken
+      // Limpia la sesión local ANTES de cualquier await: así los middlewares y
+      // la navegación a /login no dependen de que el logout remoto responda
+      // (si el request se cuelga, el usuario ya quedó deslogueado).
       if (import.meta.client) {
-        try {
-          if (this.accessToken) await logoutRequest()
-        } catch {
-          // best-effort: el logout remoto puede fallar sin red
-        }
         localStorage.removeItem(ACCESS_KEY)
         localStorage.removeItem(REFRESH_KEY)
       }
@@ -131,6 +130,12 @@ export const useAuthStore = defineStore('auth', {
       this.refreshToken = null
       this.user = null
       this.status = 'unauthenticated'
+
+      if (import.meta.client && token) {
+        // best-effort y sin bloquear: el token va explícito porque el store ya
+        // limpió localStorage; el backend invalida el token en su momento.
+        void logoutRequest(token).catch(() => {})
+      }
     }
   }
 })

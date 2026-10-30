@@ -13,8 +13,13 @@ export function meRequest() {
   return useApi().apiGet<UsuarioMe>('/auth/me')
 }
 
-export function logoutRequest() {
-  return useApi().apiPost<RespuestaLogout>('/auth/logout', undefined, { retry: false })
+export function logoutRequest(token?: string) {
+  // El token puede pasarse explícito para invalidarlo en el servidor aunque el
+  // store ya haya limpiado localStorage (logout sin bloquear la navegación).
+  return useApi().apiPost<RespuestaLogout>('/auth/logout', undefined, {
+    retry: false,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {})
+  })
 }
 
 export function changePassword(payload: { password_actual: string, password_nuevo: string }) {

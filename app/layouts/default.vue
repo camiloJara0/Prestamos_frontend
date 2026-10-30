@@ -4,32 +4,27 @@ const offline = useOffline()
 const auth = useAuthStore()
 const varView = useVarView()
 const esMovil = useEsMovil()
-const { needsOnboarding: _, verificarEstado, completado } = useOnboarding()
+const { needsOnboarding, verificarEstado } = useOnboarding()
 const mostrarWizard = ref(false)
+
+async function evaluarOnboarding() {
+  if (!auth.isAuthenticated) return
+  await verificarEstado()
+  mostrarWizard.value = needsOnboarding.value
+}
 
 onMounted(() => {
   offline.init()
   syncStore.setOnline(offline.isOnline.value)
-
-  if (auth.isAuthenticated && !completado.value) {
-    verificarEstado()
-    if (!completado.value) {
-      mostrarWizard.value = true
-    }
-  }
+  evaluarOnboarding()
 })
 
 watch(() => offline.isOnline.value, (val) => {
   syncStore.setOnline(val)
 })
 
-watch(() => auth.isAuthenticated, (isAuth) => {
-  if (isAuth && !completado.value) {
-    verificarEstado()
-    if (!completado.value) {
-      mostrarWizard.value = true
-    }
-  }
+watch(() => auth.isAuthenticated, () => {
+  evaluarOnboarding()
 })
 
 onUnmounted(() => {

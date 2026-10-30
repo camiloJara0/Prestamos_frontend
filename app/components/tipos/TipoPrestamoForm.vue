@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { z } from 'zod'
-import type { EstadoTipoPrestamo, IntervaloPago, TipoPrestamo, TipoPrestamoCreate } from '#shared/types/tipo_prestamo'
+import type { AplicacionInteres, EstadoTipoPrestamo, IntervaloPago, TipoPrestamo, TipoPrestamoCreate } from '#shared/types/tipo_prestamo'
 
 const props = withDefaults(defineProps<{
   tipo?: TipoPrestamo | null
@@ -19,6 +19,7 @@ const schema = z.object({
   max_cuotas: z.number().int().min(1, 'Debe ser al menos 1'),
   intervalo_pago: z.enum(['mensual', 'quincenal', 'bimestral', 'personalizado']).default('mensual'),
   intervalo_dias: z.number().int().min(1, 'Debe ser al menos 1 día').nullable().default(null),
+  aplicacion_interes: z.enum(['mensual', 'por_pago']).default('por_pago'),
   estado: z.enum(['activo', 'inactivo']).default('activo')
 }).superRefine((valor, ctx) => {
   if (valor.intervalo_pago === 'personalizado' && (!valor.intervalo_dias || valor.intervalo_dias < 1)) {
@@ -37,6 +38,7 @@ const form = reactive({
   max_cuotas: props.tipo?.max_cuotas ?? null,
   intervalo_pago: props.tipo?.intervalo_pago ?? 'mensual',
   intervalo_dias: props.tipo?.intervalo_dias ?? null,
+  aplicacion_interes: props.tipo?.aplicacion_interes ?? 'por_pago',
   estado: props.tipo?.estado ?? 'activo'
 } as {
   nombre: string
@@ -45,6 +47,7 @@ const form = reactive({
   max_cuotas: number | null
   intervalo_pago: IntervaloPago
   intervalo_dias: number | null
+  aplicacion_interes: AplicacionInteres
   estado: EstadoTipoPrestamo
 })
 
@@ -76,6 +79,11 @@ const opcionesIntervalo = [
   { label: 'Quincenal', value: 'quincenal' },
   { label: 'Bimestral', value: 'bimestral' },
   { label: 'Personalizado (días)', value: 'personalizado' }
+]
+
+const opcionesAplicacion = [
+  { label: 'Por pago (el % por cada cuota)', value: 'por_pago' },
+  { label: 'Mensual (el % por cada mes)', value: 'mensual' }
 ]
 
 function validar() {
@@ -152,6 +160,16 @@ defineExpose({ submit, validar })
       <USelect
         v-model="form.intervalo_pago"
         :items="opcionesIntervalo"
+        class="w-full"
+      />
+    </UFormField>
+    <UFormField
+      label="Aplicación del interés"
+      :error="errores.aplicacion_interes"
+    >
+      <USelect
+        v-model="form.aplicacion_interes"
+        :items="opcionesAplicacion"
         class="w-full"
       />
     </UFormField>
