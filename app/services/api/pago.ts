@@ -1,8 +1,13 @@
-import type { Pago, PagoCreate, FiltrosHistorialPagos } from '#shared/types/pago'
+import type { Pago, PagoCreate, FiltrosHistorialPagos, ResumenDeudaCuota } from '#shared/types/pago'
 import type { RespuestaPaginada } from '#shared/types/paginacion'
 
 export const getPagos = async (params: FiltrosHistorialPagos = {}) => {
   return useApi().apiGet<RespuestaPaginada<Pago>>('/pagos', { query: { ...params } })
+}
+
+/** Deuda al día de la cuota: capital, interés, mora en vivo y total a pagar. */
+export const getDeudaCuota = async (cuotaId: number) => {
+  return useApi().apiGet<ResumenDeudaCuota>('/pagos/deuda', { query: { cuota_id: cuotaId } })
 }
 
 export const createPago = async (data: PagoCreate) => {

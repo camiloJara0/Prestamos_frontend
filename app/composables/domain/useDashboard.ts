@@ -54,6 +54,9 @@ export function useDashboard() {
 
   const montoVencido = computed(() => data.resumen?.monto_vencido ?? 0)
   const moraPendiente = computed(() => data.resumen?.mora_pendiente ?? 0)
+  const moraVigente = computed(() => data.resumen?.mora_vigente ?? data.resumen?.mora_pendiente ?? 0)
+  const cuotasConMora = computed(() => data.resumen?.cuotas_con_mora ?? 0)
+  const parametrosMora = computed(() => data.resumen?.parametros_mora ?? null)
   const cobroDelDia = computed(() => data.resumen?.cobro_del_dia ?? 0)
 
   async function cargarConsultasMultiples() {
@@ -112,6 +115,9 @@ export function useDashboard() {
     distribucionEstados,
     montoVencido,
     moraPendiente,
+    moraVigente,
+    cuotasConMora,
+    parametrosMora,
     cobroDelDia,
     fetch
   }

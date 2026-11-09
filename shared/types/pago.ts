@@ -49,3 +49,40 @@ export type DesgloseCuota = Pick<
   PrestamoCuota,
   'capital' | 'interes' | 'mora' | 'valor_cuota'
 >
+
+/** Deuda vigente de una cuota calculada por el backend (tiempo real). */
+export type ResumenDeudaCuota = {
+  cuota_id: number
+  prestamo_id: number
+  numero_cuota: number
+  estado: string
+  fecha_vencimiento: string
+  valor_cuota: number
+  capital: number
+  interes: number
+  capital_pendiente: number
+  interes_pendiente: number
+  mora_acumulada: number
+  mora_pendiente: number
+  mora_diaria: number
+  dias_atraso: number
+  dias_mora: number
+  dias_gracia: number
+  en_gracia: boolean
+  total_a_pagar: number
+  abonado: {
+    capital: number
+    interes: number
+    mora: number
+    total: number
+    cantidad: number
+  }
+  parametros_mora: {
+    modo: string
+    tipo: string
+    tasa_diaria_pct: number
+    valor_fijo: number
+    dias_gracia: number
+  }
+  calculado_en: string
+}

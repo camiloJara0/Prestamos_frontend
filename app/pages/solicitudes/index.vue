@@ -7,6 +7,10 @@ import { getTiposPrestamo } from '~/services/api/tipo'
 import { UiEstadoBadge, UButton } from '#components'
 import DataTable from '~/components/ui/DataTable.vue'
 
+definePageMeta({
+  middleware: 'auth'
+})
+
 const auth = useAuthStore()
 const { solicitudes, loading, error, fetch } = useSolicitudes()
 const formateo = useFormatters()

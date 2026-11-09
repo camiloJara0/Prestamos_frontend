@@ -76,7 +76,10 @@ export type CuotaCobranza = {
   valor_cuota: number
   estado: string
   dias_atraso: number
+  /** Mora calculada en tiempo real (tiempo actual, sin esperar al cierre). */
   mora?: number
+  /** Mora que tenía registrada la cuota antes del cálculo en vivo. */
+  mora_registrada?: number
   saldo?: number
 }
 

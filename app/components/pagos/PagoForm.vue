@@ -12,6 +12,8 @@ import {
   type AbonosCuota
 } from '~/utils/calculadoraPrestamo'
 import MoneyInput from '../ui/MoneyInput.vue'
+import { getDeudaCuota } from '~/services/api/pago'
+import type { ResumenDeudaCuota } from '#shared/types/pago'
 
 const ESTADOS_PAGABLES = ['pendiente', 'vencido', 'parcial']
 
@@ -68,6 +70,35 @@ const cuotasPendientes = ref<PrestamoCuota[]>([])
 const busquedaAbierta = ref(false)
 const buscandoPrestamo = ref(false)
 
+// Deuda vigente de la cuota seleccionada, calculada por el backend en tiempo
+// real (incluye la mora acumulada con la configuración del usuario).
+const deuda = ref<ResumenDeudaCuota | null>(null)
+const cargandoDeuda = ref(false)
+
+const deudaActiva = computed(() =>
+  deuda.value && deuda.value.cuota_id === form.cuota_id ? deuda.value : null
+)
+
+async function cargarDeuda() {
+  const cuotaId = form.cuota_id
+  if (!cuotaId) {
+    deuda.value = null
+    return
+  }
+  cargandoDeuda.value = true
+  try {
+    const res = await getDeudaCuota(cuotaId)
+    if (form.cuota_id === cuotaId) {
+      deuda.value = res
+      aplicarDesgloseRestantes()
+    }
+  } catch {
+    if (form.cuota_id === cuotaId) deuda.value = null
+  } finally {
+    cargandoDeuda.value = false
+  }
+}
+
 const cuotaSeleccionada = computed(() =>
   cuotasPendientes.value.find(c => c.id === form.cuota_id)
 )
@@ -91,6 +122,17 @@ const abonosPreviosCuota = computed<AbonosCuota>(() => {
 })
 
 const restantes = computed<AbonosCuota>(() => {
+  // Prioriza el cálculo del backend: descuenta abonos y aplica la mora
+  // vigente (tiempo real) según la configuración del usuario.
+  const d = deudaActiva.value
+  if (d) {
+    return {
+      capital: d.capital_pendiente,
+      interes: d.interes_pendiente,
+      mora: d.mora_pendiente,
+      total: d.total_a_pagar
+    }
+  }
   const cuota = cuotaSeleccionada.value
   if (!cuota) return { capital: 0, interes: 0, mora: 0, total: 0 }
   return restantesCuota(cuota, abonosPreviosCuota.value)
@@ -117,8 +159,9 @@ function pagarSoloCuota() {
 }
 
 function etiquetaCuota(c: PrestamoCuota): string {
-  const abonado = abonosDeCuota(c.id).total
-  const saldo = Math.max(redondear(c.valor_cuota + c.mora - abonado), 0)
+  const saldo = deuda.value && deuda.value.cuota_id === c.id
+    ? deuda.value.total_a_pagar
+    : Math.max(redondear(c.valor_cuota + c.mora - abonosDeCuota(c.id).total), 0)
   const estado = c.estado !== 'pendiente' ? ` [${c.estado}]` : ''
   return `Cuota ${c.numero_cuota} — vence ${formatoFecha(c.fecha_vencimiento)} — saldo ${formatoMoneda(saldo)}${estado}`
 }
@@ -134,7 +177,9 @@ const validacion = computed(() => {
     mora_pagada: form.mora_pagada
   })
   const cuota = cuotaSeleccionada.value
-  const tope = topePago(cuota?.valor_cuota ?? 0, cuota?.mora ?? 0, abonosPreviosCuota.value.total)
+  const tope = deudaActiva.value
+    ? deudaActiva.value.total_a_pagar
+    : topePago(cuota?.valor_cuota ?? 0, cuota?.mora ?? 0, abonosPreviosCuota.value.total)
   const excedeTope = form.valor_pagado > tope
   return {
     valido: resultado.valido && !excedeTope,
@@ -182,6 +227,7 @@ watch(() => form.cuota_id, () => {
   if (cuotaSeleccionada.value) {
     aplicarDesgloseRestantes()
   }
+  cargarDeuda()
 })
 
 async function buscarPrestamo() {
@@ -260,6 +306,7 @@ watch(() => props.cuotaInicial, (c) => {
   if (c) {
     form.cuota_id = c.id
     aplicarDesgloseRestantes()
+    cargarDeuda()
   }
 }, { immediate: true })
 </script>
@@ -357,6 +404,87 @@ watch(() => props.cuotaInicial, (c) => {
     </div>
 
     <template v-if="cuotaSeleccionada">
+      <!-- Resumen de deuda en tiempo real (calculado por el backend) -->
+      <div
+        v-if="deudaActiva"
+        class="rounded-xl border border-warning-500/30 bg-warning-500/5 p-4"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h4 class="font-semibold text-sm flex items-center gap-2">
+            <UIcon
+              name="i-lucide-calculator"
+              class="w-4 h-4 text-warning-500"
+            />
+            Resumen de deuda — Cuota #{{ deudaActiva.numero_cuota }}
+          </h4>
+          <span class="text-xs text-gray-500">
+            Actualizado {{ formatoFecha(deudaActiva.calculado_en) }}
+            <UIcon
+              v-if="cargandoDeuda"
+              name="i-lucide-loader-circle"
+              class="w-3 h-3 animate-spin inline"
+            />
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="rounded-lg bg-white/60 dark:bg-gray-900/40 p-3 border border-gray-200/60 dark:border-gray-700/60">
+            <p class="text-[11px] uppercase tracking-wide text-gray-500">
+              Capital pendiente
+            </p>
+            <p class="font-semibold text-sm mt-1">
+              {{ formatoMoneda(deudaActiva.capital_pendiente) }}
+            </p>
+          </div>
+          <div class="rounded-lg bg-white/60 dark:bg-gray-900/40 p-3 border border-gray-200/60 dark:border-gray-700/60">
+            <p class="text-[11px] uppercase tracking-wide text-gray-500">
+              Interés corriente
+            </p>
+            <p class="font-semibold text-sm mt-1">
+              {{ formatoMoneda(deudaActiva.interes_pendiente) }}
+            </p>
+          </div>
+          <div class="rounded-lg bg-white/60 dark:bg-gray-900/40 p-3 border border-gray-200/60 dark:border-gray-700/60">
+            <p class="text-[11px] uppercase tracking-wide text-gray-500">
+              Mora acumulada
+            </p>
+            <p
+              class="font-semibold text-sm mt-1"
+              :class="deudaActiva.mora_pendiente > 0 ? 'text-error-600' : ''"
+            >
+              {{ formatoMoneda(deudaActiva.mora_pendiente) }}
+            </p>
+          </div>
+          <div class="rounded-lg bg-primary-500/10 border border-primary-500/30 p-3">
+            <p class="text-[11px] uppercase tracking-wide text-primary-600">
+              Total a pagar
+            </p>
+            <p class="font-bold text-sm mt-1 text-primary-700 dark:text-primary-300">
+              {{ formatoMoneda(deudaActiva.total_a_pagar) }}
+            </p>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-gray-500 mt-3">
+          <template v-if="deudaActiva.dias_atraso > 0">
+            Vencida hace {{ deudaActiva.dias_atraso }} día(s)
+            <template v-if="deudaActiva.en_gracia">
+              — en período de gracia ({{ deudaActiva.dias_gracia }} días), sin mora
+            </template>
+            <template v-else-if="deudaActiva.dias_mora > 0">
+              · {{ deudaActiva.dias_mora }} día(s) con mora
+              ({{ deudaActiva.parametros_mora.modo === 'fijo' ? formatoMoneda(deudaActiva.parametros_mora.valor_fijo) + '/día' : deudaActiva.parametros_mora.tasa_diaria_pct + '%/día' }})
+            </template>
+          </template>
+          <template v-else>
+            Sin atraso — vence {{ formatoFecha(deudaActiva.fecha_vencimiento) }}
+          </template>
+          <span v-if="deudaActiva.abonado.total > 0">
+            · Abonado previo: {{ formatoMoneda(deudaActiva.abonado.total) }}
+          </span>
+        </p>
+      </div>
+
       <div class="rounded-xl border border-primary-500/20 p-4 bg-primary-500/5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h4 class="font-semibold text-sm">

@@ -256,6 +256,14 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
           :valor="formateo.formatoPorcentaje(prestamo.porcentaje_interes)"
           icono="i-lucide-percent"
         />
+        <StatCard
+          v-if="(prestamo.mora_vigente ?? 0) > 0"
+          titulo="Mora vigente"
+          :valor="formateo.formatoMoneda(prestamo.mora_vigente)"
+          icono="i-lucide-alert-triangle"
+          color="error"
+          footer="Acumulada al día de hoy"
+        />
       </div>
 
       <PrestamoTabs

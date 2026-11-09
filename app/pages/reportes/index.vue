@@ -159,6 +159,28 @@ const columnsCobranzaDia = [
   { accessorKey: 'total', header: 'Total' }
 ]
 
+const filasCobranzaVencidas = computed(() => (cobranza.value?.cuotas_vencidas ?? []).map(v => ({
+  cliente: v.cliente_nombre,
+  cuota: `#${v.numero_cuota}`,
+  prestamo: `#${v.prestamo_id}`,
+  vencimiento: formateo.formatoFecha(v.fecha_vencimiento),
+  dias: String(v.dias_atraso),
+  valor: formateo.formatoMoneda(v.valor_cuota),
+  mora: formateo.formatoMoneda(v.mora ?? 0),
+  saldo: formateo.formatoMoneda(v.saldo ?? 0)
+})))
+
+const columnsCobranzaVencidas = [
+  { accessorKey: 'cliente', header: 'Cliente' },
+  { accessorKey: 'prestamo', header: 'Préstamo' },
+  { accessorKey: 'cuota', header: 'Cuota' },
+  { accessorKey: 'vencimiento', header: 'Vencimiento' },
+  { accessorKey: 'dias', header: 'Días' },
+  { accessorKey: 'valor', header: 'Valor' },
+  { accessorKey: 'mora', header: 'Mora (hoy)' },
+  { accessorKey: 'saldo', header: 'Saldo' }
+]
+
 const filasPagosMetodo = computed(() => (pagos.value?.totales_por_metodo ?? []).map(m => ({
   metodo: m.metodo,
   cantidad: String(m.cantidad),
@@ -667,6 +689,33 @@ fetchTodos()
               :footer="formateo.formatoMoneda(cobranza?.monto_pagado ?? 0)"
             />
           </div>
+
+          <UCard>
+            <template #header>
+              <div class="flex justify-between items-center">
+                <h3 class="font-bold">
+                  Cuotas vencidas — mora al día de hoy
+                </h3>
+                <span class="text-sm text-gray-500">
+                  {{ cobranza?.cuotas_vencidas?.length ?? 0 }} cuotas ·
+                  mora {{ formateo.formatoMoneda(cobranza?.cuotas_vencidas?.reduce((s, v) => s + (v.mora ?? 0), 0) ?? 0) }}
+                </span>
+              </div>
+            </template>
+            <EmptyState
+              v-if="!cobranza?.cuotas_vencidas?.length && !loading"
+              icono="i-lucide-check-circle"
+              titulo="Sin cuotas vencidas"
+              descripcion="No hay cuotas con atraso en el periodo seleccionado."
+            />
+            <UiResponsiveTable
+              v-else
+              sticky
+              :data="filasCobranzaVencidas"
+              :columns="columnsCobranzaVencidas"
+              class="max-h-[40vh]"
+            />
+          </UCard>
 
           <UCard>
             <template #header>

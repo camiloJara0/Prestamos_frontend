@@ -18,6 +18,10 @@ import ListaEventos from '~/components/agenda/ListaEventos.vue'
 import EventoModal from '~/components/agenda/EventoModal.vue'
 import TipoCitaModal from '~/components/agenda/TipoCitaModal.vue'
 
+definePageMeta({
+  middleware: 'auth'
+})
+
 const toast = useToast()
 
 const {

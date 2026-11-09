@@ -26,6 +26,8 @@ export type PrestamoDetalle = Prestamo & {
   tipo_prestamo: TipoPrestamo | null
   cuotas: PrestamoCuota[]
   pagos: Pago[]
+  /** Mor acumulada al día de hoy sobre las cuotas del préstamo (tiempo real). */
+  mora_vigente?: number
 }
 
 export type PrestamoCreate = {

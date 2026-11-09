@@ -8,7 +8,6 @@ definePageMeta({
 
 const router = useRouter()
 const formateo = useFormatters()
-
 const {
   loading,
   error,
@@ -22,9 +21,24 @@ const {
   distribucionEstados,
   montoVencido,
   moraPendiente,
+  moraVigente,
+  cuotasConMora,
+  parametrosMora,
   cobroDelDia,
   fetch: fetchDashboard
 } = useDashboard()
+
+const pieMora = computed(() => {
+  const p = parametrosMora.value
+  const base = cuotasConMora.value > 0
+    ? `${cuotasConMora.value} cuota(s) con mora · ${formateo.formatoMoneda(moraVigente.value)} al día`
+    : 'Sin cuotas en mora'
+  if (!p) return base
+  const diaria = p.modo === 'fijo'
+    ? `${formateo.formatoMoneda(p.valor_fijo)}/día`
+    : `${p.tasa_diaria_pct}%/día`
+  return `${base} · ${diaria} · gracia ${p.dias_gracia}d`
+})
 
 fetchDashboard()
 </script>
@@ -153,6 +167,7 @@ fetchDashboard()
           :valor="formateo.formatoMoneda(moraPendiente)"
           icono="i-lucide-percent"
           color="warning"
+          :footer="pieMora"
         />
         <USkeleton
           v-if="loading"

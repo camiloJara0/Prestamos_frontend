@@ -6,6 +6,10 @@ import { useSolicitudes } from '~/composables/domain/useSolicitudes'
 import { getClientes } from '~/services/api/clientes'
 import { getTiposPrestamo } from '~/services/api/tipo'
 
+definePageMeta({
+  middleware: 'auth'
+})
+
 const { crear } = useSolicitudes()
 const toast = useToast()
 const formateo = useFormatters()

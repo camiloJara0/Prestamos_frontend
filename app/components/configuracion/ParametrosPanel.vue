@@ -48,6 +48,16 @@ const metadatos: Record<string, Metadato> = {
     sufijo: 'días',
     icono: 'i-lucide-calendar-clock',
     entero: true
+  },
+  mora_tipo_calculo: {
+    titulo: 'Cálculo de mora',
+    descripcion: 'Simple: cada día se calcula sobre el valor de la cuota. Compuesta: los días se acumulan sobre el total adeudado (capital + interés + mora previa).',
+    sufijo: 'tipo',
+    icono: 'i-lucide-calculator',
+    opciones: [
+      { label: 'Simple (sobre la cuota)', value: 'simple' },
+      { label: 'Compuesta (acumulativa)', value: 'compuesta' }
+    ]
   }
 }
 
@@ -76,7 +86,8 @@ cargar()
 
 function validar(clave: string, valor: string): string | null {
   const meta = metadatos[clave]
-  const limpio = valor.trim()
+  console.log(valor)
+  const limpio = valor
   if (limpio === '') return 'El valor es obligatorio'
   if (meta?.opciones) {
     return meta.opciones.some(o => o.value === limpio) ? null : 'Selecciona una opción válida'
@@ -85,6 +96,7 @@ function validar(clave: string, valor: string): string | null {
   if (!Number.isFinite(numero)) return 'Debe ser un valor numérico'
   if (numero < 0) return 'No puede ser negativo'
   if (meta?.entero && !Number.isInteger(numero)) return 'Debe ser un número entero'
+  console.log('si', valor)
   return null
 }
 
@@ -95,10 +107,11 @@ async function guardar(c: Configuracion) {
     errores.value = { ...errores.value, [c.clave]: mensaje }
     return
   }
+  console.log(mensaje)
   errores.value = { ...errores.value, [c.clave]: '' }
   guardando.value = c.clave
   try {
-    const actualizada = await actualizarConfiguracion(c.clave, valor.trim())
+    const actualizada = await actualizarConfiguracion(c.clave, String(valor))
     configuraciones.value = configuraciones.value.map(item => item.clave === c.clave ? actualizada : item)
     toast.add({ title: `Parámetro '${c.clave}' actualizado`, color: 'success' })
   } catch (e) {
