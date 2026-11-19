@@ -23,8 +23,8 @@ function toggleColorMode() {
 }
 
 const userMenuItems = computed(() => [
-  { label: auth.user?.nombre ?? 'Usuario', disabled: true },
-  { label: auth.user?.email ?? '', disabled: true },
+  { label: auth.user?.rol ?? 'Usuario', disabled: true },
+  { label: auth.user?.sub ?? '', disabled: true },
   { type: 'separator' as const },
   { label: 'Perfil', icon: 'i-lucide-user', to: '/perfil' },
   { label: 'Atajos (Ctrl+K)', icon: 'i-lucide-keyboard', onSelect: () => {} },
@@ -57,11 +57,10 @@ if (import.meta.client) {
     <div class="flex items-center gap-1.5 text-sm text-gray-400 min-w-0">
       <NuxtLink
         to="/"
-        class="hover:text-primary transition-colors truncate"
+        class="hover:text-primary transition-colors truncate w-4 h-4"
       >
         <UIcon
           name="i-lucide-home"
-          class="w-4 h-4"
         />
       </NuxtLink>
       <template
@@ -132,7 +131,7 @@ if (import.meta.client) {
         variant="ghost"
         icon="i-lucide-user"
         size="sm"
-        :label="auth.user?.email?.split('@')[0] ?? 'Usuario'"
+        :label="auth.user?.sub?.split('@')[0] ?? 'Usuario'"
       />
     </UDropdownMenu>
 

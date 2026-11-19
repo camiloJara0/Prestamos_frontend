@@ -93,7 +93,7 @@ const columns = [
       descripcion="Flujo de captura, evaluación y conversión de solicitudes en préstamo."
       icono="i-lucide-clipboard-list"
     >
-      <template #actions>
+      <!-- <template #actions>
         <UButton
           color="primary"
           icon="i-lucide-plus"
@@ -101,7 +101,7 @@ const columns = [
         >
           Nueva solicitud
         </UButton>
-      </template>
+      </template> -->
     </UiPageHeader>
 
     <UCard>

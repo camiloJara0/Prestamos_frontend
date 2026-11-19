@@ -40,7 +40,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </p>
         <h2 class="font-display mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
           Conoce todas las funcionalidades
-          <span class="bg-gradient-to-r from-violet-300 to-sky-300 bg-clip-text text-transparent">
+          <span class="bg-linear-to-r from-violet-300 to-sky-300 bg-clip-text text-transparent">
             en un solo video
           </span>
         </h2>
@@ -88,7 +88,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 </p>
               </div>
             </div>
-            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+            <div class="absolute inset-0 bg-linear-to-t from-black/70 via-black/10 to-transparent" />
 
             <!-- Botón play -->
             <span
@@ -127,7 +127,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       >
         <NuxtLink
           to="/solicitud"
-          class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-600/25 transition hover:from-violet-500 hover:to-indigo-400"
+          class="inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-violet-600 to-indigo-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-600/25 transition hover:from-violet-500 hover:to-indigo-400"
         >
           Probar el simulador
           <UIcon
@@ -156,7 +156,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       >
         <div
           v-if="abierto && tieneVideo"
-          class="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          class="fixed inset-0 z-100 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Video tutorial"

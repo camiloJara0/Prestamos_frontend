@@ -152,7 +152,7 @@ async function cerrarSesion() {
     </div>
 
     <!-- Toggle (escritorio) / Cerrar (móvil) -->
-    <button
+    <!-- <button
       v-if="!esMovil"
       class="toggle-btn absolute top-5 right-2.5 w-6 h-6 rounded-xs border-none bg-transparent text-(--text-label) flex items-center justify-center cursor-pointer"
       :title="expandido ? 'Contraer menú' : 'Expandir menú'"
@@ -173,7 +173,7 @@ async function cerrarSesion() {
         name="i-lucide-x"
         class="toggle-icon"
       />
-    </button>
+    </button> -->
 
     <!-- Barra compacta de 5 módulos (estado colapsado en escritorio) -->
     <div

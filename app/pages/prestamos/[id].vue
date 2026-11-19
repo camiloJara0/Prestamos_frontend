@@ -206,7 +206,7 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             icon="i-lucide-credit-card"
             @click="abrirPagoGeneral"
           >
-            Registrar pago
+            <p class="md:block hidden">Registrar pago</p>
           </UButton>
           <UButton
             color="success"
@@ -216,7 +216,7 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             :title="waTelefonoOk ? 'Enviar mensaje al cliente' : 'El cliente no tiene teléfono registrado'"
             @click="abrirWa"
           >
-            WhatsApp
+            <p class="md:block hidden">WhatsApp</p>
           </UButton>
           <UButton
             color="primary"
@@ -232,7 +232,7 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             icon="i-lucide-flag"
             @click="() => { perdidoAbierto = true }"
           >
-            Perdido
+            <p class="md:block hidden">Perdido</p>
           </UButton>
           <UButton
             v-if="auth.esGestion"
@@ -241,7 +241,7 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             icon="i-lucide-coins"
             @click="() => { ajustarAbierto = true }"
           >
-            Ajustar capital
+            <p class="md:block hidden">Ajustar capital</p>
           </UButton>
           <UButton
             v-if="auth.esGestion"

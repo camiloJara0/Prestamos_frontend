@@ -4,10 +4,10 @@
  */
 
 /** ID del video de YouTube para la sección de demo (sin https://, solo el ID). */
-export const VIDEO_YOUTUBE_ID = ''
+export const VIDEO_YOUTUBE_ID = 'qqtdhMxlkLs?si=G1orx6rU5GY8p3A2'
 
 /** Título de la sección de video cuando aún no hay ID configurado. */
-export const VIDEO_TITULO_FALLBACK = 'Conoce LoanSoft en 2 minutos'
+export const VIDEO_TITULO_FALLBACK = 'Conoce LoanSoft, primeros pasos'
 
 /**
  * Números de marketing usados cuando el backend no tiene datos aún

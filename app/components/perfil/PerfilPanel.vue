@@ -111,7 +111,7 @@ async function toggleNotificaciones(on: boolean) {
           </div> -->
           <div class="flex items-center gap-3">
             <span class="text-sm text-gray-500 w-24">Email:</span>
-            <span class="font-medium">{{ auth.user?.email ?? '—' }}</span>
+            <span class="font-medium">{{ auth.user?.sub ?? '—' }}</span>
           </div>
           <div class="flex items-center gap-3">
             <span class="text-sm text-gray-500 w-24">Rol:</span>
@@ -215,7 +215,7 @@ async function toggleNotificaciones(on: boolean) {
       </UCard>
     </div>
 
-    <UCard>
+    <!-- <UCard>
       <template #header>
         <div class="flex justify-between items-center">
           <h3 class="font-bold">
@@ -269,6 +269,6 @@ async function toggleNotificaciones(on: boolean) {
           >{{ log.usuario }}</span>
         </div>
       </div>
-    </UCard>
+    </UCard> -->
   </div>
 </template>

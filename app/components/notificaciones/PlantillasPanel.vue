@@ -602,6 +602,7 @@ async function previsualizar() {
     <UModal
       :open="modalEditar"
       @update:open="modalEditar = $event"
+      :ui="{content: 'max-w-4xl'}"
     >
       <template #title>
         {{ plantillaEditando ? 'Editar plantilla' : 'Nueva plantilla' }}

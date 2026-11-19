@@ -24,6 +24,4 @@ logs
 !.env.example
 
 tests
-PLAN_FRONTEND_NUXT4.md
-BACKEND_ENDPOINTS.md
-BLUEPRINT_LOANSOFT.md
+documentacion

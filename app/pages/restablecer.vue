@@ -56,10 +56,10 @@ async function guardar() {
       <div class="w-16 h-16 rounded-2xl bg-white/15 flex items-center justify-center backdrop-blur-sm">
         <AppLogo />
       </div>
-      <h2 class="text-2xl font-bold text-white font-display">
+      <h2 class="text-2xl font-bold dark:text-white font-display">
         Nueva contraseña
       </h2>
-      <p class="text-sm text-purple-200/70">
+      <p class="text-sm dark:text-purple-200/70">
         El enlace solo puede usarse una vez
       </p>
     </div>
@@ -125,7 +125,7 @@ async function guardar() {
     <div class="mt-6 text-center">
       <NuxtLink
         to="/login"
-        class="text-sm text-purple-200/80 hover:text-white"
+        class="text-sm text-purple-800/80 dark:text-purple-200/80 hover:text-black dark:hover:text-white"
       >
         {{ restablecido ? 'Ir a iniciar sesión' : '← Volver a iniciar sesión' }}
       </NuxtLink>
