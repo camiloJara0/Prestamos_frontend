@@ -60,11 +60,12 @@ function enviar() {
 
 <template>
   <form
-    class="rounded-xl border border-white/20 bg-white/5 p-5 space-y-4"
+    class="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4 sm:p-6"
     @submit.prevent="enviar"
   >
-    <div class="rounded-lg bg-white/10 p-3 text-sm text-purple-100/90">
-      Solicitarás <span class="font-bold text-white">{{ resumen.monto.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }) }}</span>
+    <div class="rounded-xl border border-violet-400/20 bg-violet-500/10 p-4 text-sm leading-relaxed text-white/75">
+      Solicitarás
+      <span class="font-bold text-white">{{ resumen.monto.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }) }}</span>
       a <span class="font-bold text-white">{{ resumen.cuotas }}</span> cuota(s) en el plan
       <span class="font-bold text-white">{{ resumen.plan }}</span>.
     </div>
@@ -140,7 +141,7 @@ function enviar() {
       :title="error"
     />
 
-    <p class="text-xs text-purple-100/70">
+    <p class="text-xs leading-relaxed text-white/40">
       Al enviar este formulario autorizas el tratamiento de tus datos personales
       (nombre, cédula y contacto) únicamente para evaluar tu solicitud de préstamo
       y contactarte. No se comparten con terceros y puedes solicitar su eliminación
@@ -154,6 +155,7 @@ function enviar() {
       color="success"
       icon="i-lucide-send"
       :loading="enviando"
+      class="justify-center"
     >
       Enviar solicitud
     </UButton>

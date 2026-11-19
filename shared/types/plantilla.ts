@@ -28,6 +28,21 @@ export interface PlantillaPreviewOut {
   asunto: string
   cuerpo: string
   variables: string[]
+  /** Ejemplo renderizado con valores representativos. */
+  cuerpo_ejemplo?: string | null
+  /** Variables usadas que no pertenecen al catálogo. */
+  variables_no_reconocidas?: string[]
+}
+
+export interface VariablePlantilla {
+  variable: string
+  descripcion: string
+  ejemplo: string
+}
+
+export interface GrupoVariables {
+  categoria: string
+  variables: VariablePlantilla[]
 }
 
 export interface ConteoPorEstado {
@@ -44,7 +59,7 @@ export interface MetricaEnvios {
   por_plantilla: (ConteoPorEstado & { clave: string, nombre: string })[]
 }
 
-export type EstadoEnvio = 'enviado' | 'omitido' | 'fallido'
+export type EstadoEnvio = 'enviado' | 'entregado' | 'leido' | 'pendiente' | 'omitido' | 'fallido'
 
 export interface EnvioHistorial {
   id: number

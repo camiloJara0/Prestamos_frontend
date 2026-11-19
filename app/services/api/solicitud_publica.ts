@@ -1,7 +1,9 @@
 import type { PlanPublico, Simulacion, SolicitudPublicaCreate, SolicitudPublicaOut } from '#shared/types/solicitud'
 
-export const getPlanesPublicos = async () => {
-  return useApi().apiGet<PlanPublico[]>('/planes-prestamo')
+export const getPlanesPublicos = async (prestamista?: number | null) => {
+  return useApi().apiGet<PlanPublico[]>('/planes-prestamo', {
+    query: prestamista ? { prestamista } : undefined
+  })
 }
 
 export const simularPrestamo = async (params: { tipo_id: number, capital: number, cuotas: number }) => {

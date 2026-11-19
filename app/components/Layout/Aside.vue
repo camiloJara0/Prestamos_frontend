@@ -51,7 +51,7 @@ const navSections = computed<{ label: string, items: NavItem[] }[]>(() => [
     label: 'Notificaciones',
     items: [
       { label: 'Notificaciones', icon: 'i-lucide-bell', to: '/notificaciones', badge: noLeidas.value },
-      ...(auth.isAdmin
+      ...(auth.esGestion
         ? [
             { label: 'Plantillas', icon: 'i-lucide-layout-template', to: '/notificaciones', tab: 'plantillas' },
             { label: 'Recordatorios', icon: 'i-lucide-alarm-clock', to: '/notificaciones', tab: 'recordatorios' }
@@ -59,10 +59,14 @@ const navSections = computed<{ label: string, items: NavItem[] }[]>(() => [
         : [])
     ]
   },
-  ...(auth.isAdmin
+  ...(auth.esGestion
     ? [{
         label: 'Configuración',
         items: [
+          // Módulo de usuarios: exclusivo del equipo de desarrollo (admin).
+          ...(auth.isAdmin
+            ? [{ label: 'Usuarios', icon: 'i-lucide-user-cog', to: '/usuarios', admin: true }]
+            : []),
           { label: 'Parámetros', icon: 'i-lucide-settings', to: '/configuracion', admin: true },
           { label: 'Tipos de préstamo', icon: 'i-lucide-tags', to: '/configuracion', tab: 'tipos-prestamo', admin: true },
           { label: 'Tipos de pago', icon: 'i-lucide-list', to: '/configuracion', tab: 'tipos-pago', admin: true },
@@ -71,11 +75,19 @@ const navSections = computed<{ label: string, items: NavItem[] }[]>(() => [
         ]
       }]
     : []),
+  ...(auth.isAdmin
+    ? [{
+        label: 'Backoffice',
+        items: [
+          { label: 'Consola interna', icon: 'i-lucide-terminal', to: '/backoffice', admin: true }
+        ]
+      }]
+    : []),
   {
     label: 'Cuenta',
     items: [
       { label: 'Perfil', icon: 'i-lucide-user', to: '/perfil' },
-      ...(auth.isAdmin
+      ...(auth.esGestion
         ? [{ label: 'Auditoría', icon: 'i-lucide-shield-check', to: '/perfil', tab: 'auditoria', admin: true }]
         : [])
     ]

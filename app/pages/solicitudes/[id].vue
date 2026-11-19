@@ -58,7 +58,7 @@ async function cargar() {
 }
 cargar()
 
-const esAdmin = computed(() => auth.isAdmin)
+const puedeDecidir = computed(() => auth.esGestion)
 const pendiente = computed(() => solicitud.value?.estado === 'pendiente')
 const aprobada = computed(() => solicitud.value?.estado === 'aprobada')
 const convertida = computed(() => solicitud.value?.estado === 'convertida')
@@ -206,7 +206,7 @@ async function descargar() {
                 </span>
               </div>
               <div
-                v-if="esAdmin && pendiente"
+                v-if="puedeDecidir && pendiente"
                 class="flex gap-2"
               >
                 <UButton

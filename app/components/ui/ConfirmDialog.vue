@@ -26,11 +26,14 @@ const isOpen = computed({
 </script>
 
 <template>
-  <ModalDialog
+  <UModal
     :open="isOpen"
     :titulo="titulo"
     @update:open="isOpen = $event"
   >
+  <!-- <template #header>
+    <h3>Aviso</h3>
+  </template> -->
     <template #body>
       <p class="text-sm text-gray-600 dark:text-gray-300">
         {{ mensaje }}
@@ -54,5 +57,5 @@ const isOpen = computed({
         />
       </div>
     </template>
-  </ModalDialog>
+  </UModal>
 </template>

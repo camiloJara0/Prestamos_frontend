@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  middleware: 'admin'
+  middleware: 'gestion'
 })
 
 await navigateTo('/notificaciones?tab=plantillas', { replace: true })

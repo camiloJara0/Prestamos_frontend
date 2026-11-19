@@ -2,6 +2,7 @@ import type {
   CanalMensaje,
   EnvioHistorial,
   FiltroEnvios,
+  GrupoVariables,
   MetricaEnvios,
   Plantilla,
   PlantillaCreate,
@@ -36,4 +37,9 @@ export const getMetricasEnvios = async (params: { desde?: string, hasta?: string
 
 export const getHistorialEnvios = async (params: FiltroEnvios = {}) => {
   return useApi().apiGet<EnvioHistorial[]>('/plantillas/envios', { query: { ...params } })
+}
+
+/** Catálogo de variables dinámicas agrupadas por categoría. */
+export const getVariablesPlantillas = async () => {
+  return useApi().apiGet<GrupoVariables[]>('/plantillas/variables')
 }

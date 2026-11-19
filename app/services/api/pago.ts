@@ -25,3 +25,28 @@ export const devolverPago = async (id: number, motivo: string) => {
 export const descargarComprobantePago = async (id: number) => {
   await useApi().apiDownload(`/pagos/${id}/comprobante`, `comprobante-pago-${id}.pdf`)
 }
+
+export interface EnvioWhatsappRespuesta {
+  estado: 'enviado' | 'omitido' | 'fallido'
+  motivo: string | null
+  whatsapp_url: string
+  destinatario: string
+}
+
+export interface EnvioWhatsappHistorial {
+  id: number
+  fecha: string
+  destinatario: string
+  estado: string
+  motivo: string | null
+}
+
+/** Envía el comprobante PDF del pago por WhatsApp al cliente. */
+export const enviarComprobanteWhatsapp = async (id: number) => {
+  return useApi().apiPost<EnvioWhatsappRespuesta>(`/pagos/${id}/enviar-whatsapp`)
+}
+
+/** Historial de envíos de WhatsApp del comprobante (reenvíos). */
+export const getEnviosWhatsappComprobante = async (id: number) => {
+  return useApi().apiGet<EnvioWhatsappHistorial[]>(`/pagos/${id}/envios-whatsapp`)
+}

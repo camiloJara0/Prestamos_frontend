@@ -105,10 +105,10 @@ async function toggleNotificaciones(on: boolean) {
           </h3>
         </template>
         <div class="space-y-3">
-          <div class="flex items-center gap-3">
+          <!-- <div class="flex items-center gap-3">
             <span class="text-sm text-gray-500 w-24">Nombre:</span>
             <span class="font-medium">{{ auth.user?.nombre ?? '—' }}</span>
-          </div>
+          </div> -->
           <div class="flex items-center gap-3">
             <span class="text-sm text-gray-500 w-24">Email:</span>
             <span class="font-medium">{{ auth.user?.email ?? '—' }}</span>

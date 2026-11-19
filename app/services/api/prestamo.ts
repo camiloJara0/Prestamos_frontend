@@ -3,7 +3,7 @@ import type { GeneracionEventosAgenda } from '#shared/types/agenda'
 import type { RespuestaPaginada } from '#shared/types/paginacion'
 
 export const getPrestamos = async (filtros: PrestamoFiltros = {}): Promise<RespuestaPaginada<Prestamo>> => {
-  return useApi().apiGet<RespuestaPaginada<Prestamo>>('/prestamos', { query: filtros })
+  return useApi().apiGet<RespuestaPaginada<Prestamo>>('/prestamos/', { query: filtros })
 }
 
 export const getPrestamoById = async (id: number) => {

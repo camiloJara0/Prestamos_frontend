@@ -1,6 +1,7 @@
 import type { Pago, PagoCreate, FiltrosHistorialPagos } from '#shared/types/pago'
 import type { RespuestaPaginada } from '#shared/types/paginacion'
-import { getPagos, createPago, devolverPago, descargarComprobantePago } from '~/services/api/pago'
+import type { EnvioWhatsappRespuesta } from '~/services/api/pago'
+import { getPagos, createPago, devolverPago, descargarComprobantePago, enviarComprobanteWhatsapp } from '~/services/api/pago'
 
 export function usePagos() {
   const pagos = ref<Pago[]>([])
@@ -52,5 +53,9 @@ export function usePagos() {
     await descargarComprobantePago(id)
   }
 
-  return { pagos, paginacion, loading, error, fetch, cambiarPagina, recargar, crear, devolver, descargarComprobante }
+  async function enviarWhatsapp(id: number): Promise<EnvioWhatsappRespuesta> {
+    return enviarComprobanteWhatsapp(id)
+  }
+
+  return { pagos, paginacion, loading, error, fetch, cambiarPagina, recargar, crear, devolver, descargarComprobante, enviarWhatsapp }
 }

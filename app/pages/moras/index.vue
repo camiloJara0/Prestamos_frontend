@@ -7,7 +7,7 @@ import DataTable from '~/components/ui/DataTable.vue'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 
 definePageMeta({
-  middleware: 'admin'
+  middleware: 'gestion'
 })
 
 const { moras, loading, error, fetch: fetchMoras, fetchByPrestamo, actualizar, eliminar, procesar } = useMoras()
@@ -151,7 +151,7 @@ const columns = [
   <div class="p-4 sm:p-6 space-y-4">
     <UiPageHeader
       titulo="Moras"
-      descripcion="La mora se calcula al 1% diario sobre el valor de la cuota por los días de atraso."
+      descripcion="La mora se calcula segun el valor diario configurado diario por los días de atraso."
       icono="i-lucide-alert-triangle"
     >
       <template #actions>

@@ -4,7 +4,7 @@ import { confirmarPago, getTransacciones } from '~/services/api/pasarela'
 import { UiEstadoBadge, UButton } from '#components'
 import DataTable from '~/components/ui/DataTable.vue'
 
-definePageMeta({ middleware: 'admin' })
+definePageMeta({ middleware: 'gestion' })
 
 const toast = useToast()
 const formateo = useFormatters()

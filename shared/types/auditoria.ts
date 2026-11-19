@@ -9,4 +9,7 @@ export type Auditoria = {
   descripcion: string | null
   ip_address: string | null
   fecha: string
+  user_agent?: string | null
+  request_id?: string | null
+  resultado?: 'ok' | 'fallido' | null
 }

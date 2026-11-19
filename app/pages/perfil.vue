@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AuditoriaPanel from '~/components/auditoria/AuditoriaPanel.vue'
+import PerfilPanel from '~/components/perfil/PerfilPanel.vue'
+
 definePageMeta({
   middleware: 'auth'
 })
@@ -7,7 +10,7 @@ const auth = useAuthStore()
 
 const items = computed(() => [
   { label: 'Mi cuenta', value: 'cuenta', icon: 'i-lucide-user', slot: 'cuenta' },
-  ...(auth.isAdmin
+  ...(auth.esGestion
     ? [{ label: 'Auditoría', value: 'auditoria', icon: 'i-lucide-shield-check', slot: 'auditoria' }]
     : [])
 ])
@@ -29,13 +32,13 @@ const { activa, alCambiarTab } = useHubTabs('cuenta', () => items.value.map(i =>
       @update:model-value="alCambiarTab"
     >
       <template #cuenta>
-        <PerfilPerfilPanel />
+        <PerfilPanel />
       </template>
       <template
-        v-if="auth.isAdmin"
+        v-if="auth.esGestion"
         #auditoria
       >
-        <AuditoriaAuditoriaPanel />
+        <AuditoriaPanel />
       </template>
     </UTabs>
   </div>

@@ -4,7 +4,8 @@ export default defineNuxtConfig({
     '@nuxt/eslint',
     '@nuxt/ui',
     '@pinia/nuxt',
-    '@vite-pwa/nuxt'
+    '@vite-pwa/nuxt',
+    'motion-v/nuxt'
   ],
   devtools: {
     enabled: true
@@ -12,7 +13,8 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'https://loansoft-api.onrender.com/',
+      // apiBase: process.env.NUXT_PUBLIC_API_BASE || 'https://loansoft-api.onrender.com/',
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://127.0.0.1:8000/',
       vapidPublicKey: process.env.NUXT_PUBLIC_VAPID_PUBLIC_KEY || 'BMsJRT_-A2jWFaBPobImbiIPy_r7lgmIp0x3LCaiVpkkjgsxYJWgGIh0oy3Y-DITwsF00RRws_PSWcUl2w8GG1c'
     }
   },
@@ -63,8 +65,7 @@ export default defineNuxtConfig({
     },
     workbox: {
       globPatterns: ['**/*.{js,css,html,png,svg,ico,woff,woff2}'],
-      globIgnores: ['**/404*', '**/200*'],
-      navigateFallback: '/',
+      globIgnores: ['**/404*', '**/200*', '**/404.html', '**/200.html'],
       navigateFallbackDenylist: [/^\/api/],
       importScripts: ['push-sw.js'],
       runtimeCaching: [

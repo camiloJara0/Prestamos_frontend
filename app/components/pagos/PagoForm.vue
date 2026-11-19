@@ -509,7 +509,7 @@ watch(() => props.cuotaInicial, (c) => {
             @click="pagarSoloInteres"
           />
           <UButton
-            label="Pagar solo cuota"
+            label="Pagar cuota total"
             icon="i-lucide-check-check"
             color="success"
             variant="soft"

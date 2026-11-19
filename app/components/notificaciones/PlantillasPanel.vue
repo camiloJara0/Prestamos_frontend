@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { z } from 'zod'
-import type { Plantilla, PlantillaCreate, MetricaEnvios, EnvioHistorial } from '#shared/types/plantilla'
-import { deletePlantilla, getPlantillas, createPlantilla, updatePlantilla, previsualizarPlantilla, getMetricasEnvios, getHistorialEnvios } from '~/services/api/plantilla'
+import type { Plantilla, PlantillaCreate, MetricaEnvios, EnvioHistorial, GrupoVariables, PlantillaPreviewOut } from '#shared/types/plantilla'
+import { deletePlantilla, getPlantillas, createPlantilla, updatePlantilla, previsualizarPlantilla, getMetricasEnvios, getHistorialEnvios, getVariablesPlantillas } from '~/services/api/plantilla'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 
 const toast = useToast()
@@ -24,9 +24,9 @@ const filtroHasta = ref('')
 
 const CANALES = [
   { label: 'Todos', value: 'all' },
+  { label: 'WhatsApp', value: 'whatsapp' },
   { label: 'Email', value: 'email' },
-  { label: 'SMS', value: 'sms' },
-  { label: 'WhatsApp', value: 'whatsapp' }
+  { label: 'SMS', value: 'sms' }
 ]
 
 const schema = z.object({
@@ -38,15 +38,92 @@ const schema = z.object({
 
 const form = reactive({
   clave: '',
-  canal: 'email' as PlantillaCreate['canal'],
+  canal: 'whatsapp' as PlantillaCreate['canal'],
   nombre: '',
   asunto: '',
   cuerpo: '',
   activa: true
 })
 
-const formPreview = reactive({ clave: '', canal: 'email' as PlantillaCreate['canal'], cuerpo: '', contexto: '' })
-const previewResultado = ref<{ asunto: string, cuerpo: string, variables: string[] } | null>(null)
+const formPreview = reactive({ clave: '', canal: 'whatsapp' as PlantillaCreate['canal'], cuerpo: '', contexto: '' })
+const previewResultado = ref<PlantillaPreviewOut | null>(null)
+
+// ---------------------------------------------------------------------------
+// Panel de variables dinámicas (catálogo por categoría) con inserción,
+// copia al portapapeles y vista previa en tiempo real.
+// ---------------------------------------------------------------------------
+const gruposVariables = ref<GrupoVariables[]>([])
+const categoriaAbierta = ref<string | null>(null)
+const cuerpoRef = ref<{ textarea?: HTMLTextAreaElement } | null>(null)
+const vistaPreviaViva = ref<PlantillaPreviewOut | null>(null)
+const variablesInvalidas = computed(() => vistaPreviaViva.value?.variables_no_reconocidas ?? [])
+let temporizadorPreview: ReturnType<typeof setTimeout> | null = null
+
+async function cargarVariables() {
+  try {
+    gruposVariables.value = await getVariablesPlantillas()
+    if (gruposVariables.value.length) categoriaAbierta.value = gruposVariables.value[0]?.categoria ?? null
+  } catch {
+    // El panel de ayuda es opcional; sin catálogo el editor sigue funcionando.
+  }
+}
+cargarVariables()
+
+function varTexto(variable: string) {
+  return `{{${variable}}}`
+}
+
+function insertarVariable(variable: string) {
+  const texto = `{{${variable}}}`
+  const el = cuerpoRef.value?.textarea
+  if (el && typeof el.selectionStart === 'number') {
+    const inicio = el.selectionStart
+    const fin = el.selectionEnd
+    form.cuerpo = form.cuerpo.slice(0, inicio) + texto + form.cuerpo.slice(fin)
+    nextTick(() => {
+      el.focus()
+      el.selectionStart = el.selectionEnd = inicio + texto.length
+    })
+  } else {
+    form.cuerpo = `${form.cuerpo}${form.cuerpo ? ' ' : ''}${texto}`
+  }
+}
+
+async function copiarVariable(variable: string) {
+  try {
+    await navigator.clipboard.writeText(`{{${variable}}}`)
+    toast.add({ title: `{{${variable}}} copiada al portapapeles`, color: 'success' })
+  } catch {
+    toast.add({ title: 'No se pudo copiar la variable', color: 'error' })
+  }
+}
+
+function programarPreview() {
+  if (temporizadorPreview) clearTimeout(temporizadorPreview)
+  if (!form.cuerpo.trim()) {
+    vistaPreviaViva.value = null
+    return
+  }
+  temporizadorPreview = setTimeout(async () => {
+    try {
+      vistaPreviaViva.value = await previsualizarPlantilla({
+        clave: form.clave || 'preview',
+        canal: form.canal,
+        cuerpo: form.cuerpo,
+        contexto: {}
+      })
+    } catch {
+      // La vista previa en vivo falla silenciosamente (p. ej. sin conexión).
+    }
+  }, 500)
+}
+
+watch(() => form.cuerpo, programarPreview)
+watch(() => [form.clave, form.canal], programarPreview)
+watch(modalEditar, (abierto) => {
+  if (abierto) programarPreview()
+  else vistaPreviaViva.value = null
+})
 
 async function cargar() {
   cargando.value = true
@@ -137,12 +214,14 @@ const columnsHistorial = [
 ]
 
 function colorEstadoEnvio(estado: string) {
-  return estado === 'enviado' ? 'success' : estado === 'omitido' ? 'warning' : 'error'
+  return estado === 'enviado' || estado === 'entregado' || estado === 'leido'
+    ? 'success'
+    : estado === 'omitido' || estado === 'pendiente' ? 'warning' : 'error'
 }
 
 function abrirCrear() {
   plantillaEditando.value = null
-  Object.assign(form, { clave: '', canal: 'email', nombre: '', asunto: '', cuerpo: '', activa: true })
+  Object.assign(form, { clave: '', canal: 'whatsapp', nombre: '', asunto: '', cuerpo: '', activa: true })
   modalEditar.value = true
 }
 
@@ -528,62 +607,142 @@ async function previsualizar() {
         {{ plantillaEditando ? 'Editar plantilla' : 'Nueva plantilla' }}
       </template>
       <template #body>
-        <div class="space-y-4">
-          <UFormField
-            label="Clave"
-            required
-            hint="Identificador en minúsculas (ej: solicitud_aprobada)"
+        <div class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-4">
+          <div class="space-y-4 min-w-0">
+            <UFormField
+              label="Clave"
+              required
+              hint="Identificador en minúsculas (ej: solicitud_aprobada)"
+            >
+              <UInput
+                v-model="form.clave"
+                :disabled="!!plantillaEditando"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Canal"
+              required
+            >
+              <USelect
+                v-model="form.canal"
+                :items="[
+                  { label: 'WhatsApp (principal)', value: 'whatsapp' },
+                  { label: 'Email', value: 'email' },
+                  { label: 'SMS', value: 'sms' }
+                ]"
+                :disabled="!!plantillaEditando"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Nombre"
+              required
+            >
+              <UInput
+                v-model="form.nombre"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Asunto (solo email)">
+              <UInput
+                v-model="form.asunto"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Cuerpo"
+              required
+              hint="Usa {{variable}}; haz clic en una variable del panel para insertarla"
+            >
+              <UTextarea
+                ref="cuerpoRef"
+                v-model="form.cuerpo"
+                :rows="7"
+                class="w-full font-mono"
+              />
+            </UFormField>
+            <UFormField label="Activa">
+              <USwitch v-model="form.activa" />
+            </UFormField>
+          </div>
+
+          <!-- Panel lateral de variables dinámicas -->
+          <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-2 max-h-[60vh] overflow-y-auto">
+            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Variables disponibles
+            </p>
+            <div
+              v-for="grupo in gruposVariables"
+              :key="grupo.categoria"
+              class="space-y-1"
+            >
+              <button
+                type="button"
+                class="flex w-full items-center justify-between text-left text-xs font-semibold text-primary py-1"
+                @click="categoriaAbierta = categoriaAbierta === grupo.categoria ? null : grupo.categoria"
+              >
+                <span>{{ grupo.categoria }}</span>
+                <UIcon
+                  :name="categoriaAbierta === grupo.categoria ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
+                  class="w-3.5 h-3.5"
+                />
+              </button>
+              <div
+                v-if="categoriaAbierta === grupo.categoria"
+                class="space-y-1.5"
+              >
+                <div
+                  v-for="v in grupo.variables"
+                  :key="v.variable"
+                  class="rounded-md bg-gray-50 dark:bg-gray-800/60 p-2"
+                >
+                  <div class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      class="flex-1 text-left font-mono text-[11px] text-primary hover:underline truncate"
+                      :title="`${v.descripcion} — clic para insertar`"
+                      @click="insertarVariable(v.variable)"
+                    >
+                      {{ varTexto(v.variable) }}
+                    </button>
+                    <UButton
+                      icon="i-lucide-copy"
+                      color="neutral"
+                      variant="ghost"
+                      size="xs"
+                      aria-label="Copiar"
+                      :title="'Copiar ' + v.variable"
+                      @click="copiarVariable(v.variable)"
+                    />
+                  </div>
+                  <p class="text-[10px] text-gray-500 dark:text-gray-400 leading-tight">
+                    {{ v.descripcion }}
+                    <span class="text-gray-400">· ej: {{ v.ejemplo }}</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista previa en tiempo real -->
+        <div
+          v-if="vistaPreviaViva"
+          class="mt-4 rounded-lg border border-success/40 bg-success/5 p-3 text-sm space-y-1.5"
+        >
+          <p class="text-xs font-semibold text-success">
+            Vista previa (con valores de ejemplo)
+          </p>
+          <p class="whitespace-pre-wrap">
+            {{ vistaPreviaViva.cuerpo_ejemplo || vistaPreviaViva.cuerpo }}
+          </p>
+          <p
+            v-if="variablesInvalidas.length"
+            class="text-xs text-warning"
           >
-            <UInput
-              v-model="form.clave"
-              :disabled="!!plantillaEditando"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            label="Canal"
-            required
-          >
-            <USelect
-              v-model="form.canal"
-              :items="[
-                { label: 'Email', value: 'email' },
-                { label: 'SMS', value: 'sms' },
-                { label: 'WhatsApp', value: 'whatsapp' }
-              ]"
-              :disabled="!!plantillaEditando"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            label="Nombre"
-            required
-          >
-            <UInput
-              v-model="form.nombre"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField label="Asunto (solo email)">
-            <UInput
-              v-model="form.asunto"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            label="Cuerpo"
-            required
-            hint="Usa {{variable}} para las variables disponibles"
-          >
-            <UTextarea
-              v-model="form.cuerpo"
-              :rows="5"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField label="Activa">
-            <USwitch v-model="form.activa" />
-          </UFormField>
+            Variables no reconocidas: {{ variablesInvalidas.join(', ') }}
+          </p>
         </div>
       </template>
       <template #footer>
@@ -666,10 +825,16 @@ async function previsualizar() {
               {{ previewResultado.asunto }}
             </p>
             <p class="whitespace-pre-wrap">
-              {{ previewResultado.cuerpo }}
+              {{ previewResultado.cuerpo_ejemplo || previewResultado.cuerpo }}
             </p>
             <p class="text-xs text-gray-500 dark:text-gray-400">
               Variables: {{ previewResultado.variables.join(', ') || 'ninguna' }}
+            </p>
+            <p
+              v-if="previewResultado.variables_no_reconocidas?.length"
+              class="text-xs text-warning"
+            >
+              Variables no reconocidas: {{ previewResultado.variables_no_reconocidas.join(', ') }}
             </p>
           </div>
         </div>

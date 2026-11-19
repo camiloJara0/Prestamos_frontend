@@ -7,10 +7,11 @@ const auth = useAuthStore()
 
 const items = computed(() => [
   { label: 'Bandeja', value: 'bandeja', icon: 'i-lucide-inbox', slot: 'bandeja' },
-  ...(auth.isAdmin
+  ...(auth.esGestion
     ? [
         { label: 'Plantillas', value: 'plantillas', icon: 'i-lucide-layout-template', slot: 'plantillas' },
-        { label: 'Recordatorios', value: 'recordatorios', icon: 'i-lucide-alarm-clock', slot: 'recordatorios' }
+        { label: 'Recordatorios', value: 'recordatorios', icon: 'i-lucide-alarm-clock', slot: 'recordatorios' },
+        { label: 'WhatsApp', value: 'whatsapp', icon: 'i-lucide-message-circle', slot: 'whatsapp' }
       ]
     : [])
 ])
@@ -35,16 +36,22 @@ const { activa, alCambiarTab } = useHubTabs('bandeja', () => items.value.map(i =
         <NotificacionesBandejaPanel />
       </template>
       <template
-        v-if="auth.isAdmin"
+        v-if="auth.esGestion"
         #plantillas
       >
         <NotificacionesPlantillasPanel />
       </template>
       <template
-        v-if="auth.isAdmin"
+        v-if="auth.esGestion"
         #recordatorios
       >
         <NotificacionesRecordatoriosPanel />
+      </template>
+      <template
+        v-if="auth.esGestion"
+        #whatsapp
+      >
+        <NotificacionesWhatsAppPanel />
       </template>
     </UTabs>
   </div>

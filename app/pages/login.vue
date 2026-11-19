@@ -190,5 +190,18 @@ async function ingresar() {
       />
       Conexión cifrada · Tu información está protegida
     </p>
+
+    <p class="mt-4 text-center">
+      <NuxtLink
+        to="/landing"
+        class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline"
+      >
+        <UIcon
+          name="i-lucide-sparkles"
+          class="w-3.5 h-3.5"
+        />
+        Conocer el sistema
+      </NuxtLink>
+    </p>
   </div>
 </template>

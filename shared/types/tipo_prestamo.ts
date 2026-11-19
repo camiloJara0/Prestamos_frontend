@@ -15,7 +15,7 @@ export type TipoPrestamo = {
   interes_mensual?: number | null
   max_cuotas?: number | null
   intervalo_pago?: IntervaloPago
-  intervalo_dias?: number | null
+  intervalo_dias?: string | null
   aplicacion_interes?: AplicacionInteres
   estado: EstadoTipoPrestamo
   prestamos?: Prestamo[]

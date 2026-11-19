@@ -1,17 +1,17 @@
-import type { Usuario } from '#shared/types/usuario'
+import type { Usuario, RolUsuario } from '#shared/types/usuario'
 import type { RespuestaPaginada } from '#shared/types/paginacion'
 
 export interface UsuarioCreate {
   nombre: string
   email: string
-  rol: 'admin' | 'usuario'
+  rol: RolUsuario
   password: string
 }
 
 export interface UsuarioUpdate {
   nombre?: string
   email?: string
-  rol?: 'admin' | 'usuario'
+  rol?: RolUsuario
   password?: string
   estado?: 'activo' | 'inactivo'
 }

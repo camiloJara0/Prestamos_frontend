@@ -9,7 +9,7 @@ import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 import MoneyInput from '~/components/ui/MoneyInput.vue'
 
 definePageMeta({
-  middleware: 'admin'
+  middleware: 'gestion'
 })
 
 const { capital, fetch: fetchCapital, registrar } = useCapital()

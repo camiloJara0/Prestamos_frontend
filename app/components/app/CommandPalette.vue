@@ -24,19 +24,29 @@ const allItems = [
   { label: 'Recordatorios masivos', icon: 'i-lucide-alarm-clock', to: '/notificaciones?tab=recordatorios' },
   { label: 'Pagos en línea', icon: 'i-lucide-credit-card', to: '/pagos-online' },
   { label: 'Auditoría', icon: 'i-lucide-shield-check', to: '/perfil?tab=auditoria' },
+  { label: 'Usuarios', icon: 'i-lucide-user-cog', to: '/usuarios' },
+  { label: 'Backoffice', icon: 'i-lucide-terminal', to: '/backoffice' },
   { label: 'Tipos de préstamo', icon: 'i-lucide-tag', to: '/configuracion?tab=tipos-prestamo' },
   { label: 'Tipos de pago', icon: 'i-lucide-credit-card', to: '/configuracion?tab=tipos-pago' },
   { label: 'Cerrar sesión', icon: 'i-lucide-log-out', action: () => cerrarSesion() }
 ]
 
-const rutasSoloAdmin = ['/configuracion', '/capital', '/moras', '/pagos-online', '/usuarios']
+// /usuarios y /backoffice: solo equipo de desarrollo (admin).
+const rutasSoloAdmin = ['/usuarios', '/backoffice']
+// Módulos de gestión: admin y prestamista (todo salvo usuarios y métricas globales).
+const rutasGestion = ['/configuracion', '/capital', '/moras', '/pagos-online']
 
 const filteredItems = computed(() => {
   return allItems.filter((item) => {
-    if (item.to && !auth.isAdmin && rutasSoloAdmin.includes(item.to.split('?')[0] ?? '')) {
+    const ruta = item.to?.split('?')[0] ?? ''
+    if (item.to && !auth.isAdmin && rutasSoloAdmin.includes(ruta)) {
       return false
     }
-    if (item.to && !auth.isAdmin && item.to.includes('?tab=')) {
+    if (item.to && !auth.esGestion && rutasGestion.includes(ruta)) {
+      return false
+    }
+    // Pestañas de gestión (plantillas, recordatorios, auditoría, tipos): no para el rol usuario.
+    if (item.to && item.to.includes('?tab=') && !auth.esGestion) {
       return false
     }
     return true

@@ -252,7 +252,7 @@ const columns = [
               @click="descargar(Number(row.original.id))"
             />
             <UButton
-              v-if="auth.isAdmin && String(row.original.estado) !== 'devuelto'"
+              v-if="auth.esGestion && String(row.original.estado) !== 'devuelto'"
               icon="i-lucide-undo-2"
               color="error"
               variant="ghost"

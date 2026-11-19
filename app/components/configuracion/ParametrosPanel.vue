@@ -92,6 +92,7 @@ function validar(clave: string, valor: string): string | null {
   if (meta?.opciones) {
     return meta.opciones.some(o => o.value === limpio) ? null : 'Selecciona una opción válida'
   }
+  if(clave == 'nombre_empresa') return null
   const numero = Number(limpio)
   if (!Number.isFinite(numero)) return 'Debe ser un valor numérico'
   if (numero < 0) return 'No puede ser negativo'
@@ -182,6 +183,13 @@ async function guardar(c: Configuracion) {
               v-if="metadatos[c.clave]?.opciones"
               v-model="valores[c.clave]"
               :items="metadatos[c.clave]?.opciones"
+              class="w-full"
+            />
+            <UInput
+              v-if="c.clave === 'nombre_empresa'"
+              v-model="valores[c.clave]"
+              type="text"
+              :minlength="0"
               class="w-full"
             />
             <UInput

@@ -54,7 +54,7 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
 </script>
 
 <template>
-  <div class="rounded-xl border border-white/20 bg-white/5 p-5 space-y-5">
+  <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-5 sm:p-6">
     <div class="grid gap-4 sm:grid-cols-2">
       <UFormField
         label="Monto a solicitar"
@@ -93,49 +93,49 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
     />
 
     <template v-if="simulacion">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="rounded-lg bg-white/10 p-3">
-          <p class="text-xs text-purple-100/80">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-xl border border-violet-400/20 bg-violet-500/10 p-3.5">
+          <p class="text-xs text-white/50">
             Valor por cuota
           </p>
-          <p class="text-lg font-bold text-white">
+          <p class="mt-0.5 font-display text-lg font-bold text-white">
             {{ formateo.formatoMoneda(simulacion.valor_cuota) }}
           </p>
         </div>
-        <div class="rounded-lg bg-white/10 p-3">
-          <p class="text-xs text-purple-100/80">
+        <div class="rounded-xl border border-white/8 bg-white/[0.04] p-3.5">
+          <p class="text-xs text-white/50">
             Interés total
           </p>
-          <p class="text-lg font-bold text-white">
+          <p class="mt-0.5 font-display text-lg font-bold text-white">
             {{ formateo.formatoMoneda(simulacion.interes_total) }}
           </p>
         </div>
-        <div class="rounded-lg bg-white/10 p-3">
-          <p class="text-xs text-purple-100/80">
+        <div class="rounded-xl border border-white/8 bg-white/[0.04] p-3.5">
+          <p class="text-xs text-white/50">
             Monto total a pagar
           </p>
-          <p class="text-lg font-bold text-white">
+          <p class="mt-0.5 font-display text-lg font-bold text-white">
             {{ formateo.formatoMoneda(simulacion.monto_total) }}
           </p>
         </div>
-        <div class="rounded-lg bg-white/10 p-3">
-          <p class="text-xs text-purple-100/80">
+        <div class="rounded-xl border border-white/8 bg-white/[0.04] p-3.5">
+          <p class="text-xs text-white/50">
             Primera cuota
           </p>
-          <p class="text-lg font-bold text-white">
+          <p class="mt-0.5 font-display text-lg font-bold text-white">
             {{ formateo.formatoFecha(simulacion.fecha_primera_cuota) }}
           </p>
         </div>
       </div>
 
-      <p class="text-xs text-purple-100/80">
+      <p class="text-xs leading-relaxed text-white/50">
         Plan {{ simulacion.tipo_nombre }} con interés del {{ simulacion.porcentaje_interes }}% por cuota,
         pagos {{ simulacion.frecuencia }}. Cálculo idéntico a un préstamo real.
       </p>
 
       <div
         v-if="filasCalendario.length"
-        class="max-h-56 overflow-auto rounded-lg border border-white/20"
+        class="max-h-56 overflow-auto rounded-xl border border-white/10"
       >
         <UiResponsiveTable
           :data="filasCalendario"
@@ -152,8 +152,8 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
       v-else-if="cargando"
       class="space-y-2"
     >
-      <USkeleton class="h-12 rounded-lg" />
-      <USkeleton class="h-12 rounded-lg" />
+      <USkeleton class="h-12 rounded-xl bg-white/5" />
+      <USkeleton class="h-12 rounded-xl bg-white/5" />
     </div>
   </div>
 </template>

@@ -5,6 +5,7 @@ import type { Pago } from '#shared/types/pago'
 import { getClienteById } from '~/services/api/clientes'
 import { getPrestamos } from '~/services/api/prestamo'
 import { getPagos } from '~/services/api/pago'
+import { enviarWhatsappCliente } from '~/services/api/whatsapp'
 import EstadoBadge from '~/components/ui/EstadoBadge.vue'
 import { UButton } from '#components'
 import EmptyState from '~/components/ui/EmptyState.vue'
@@ -15,6 +16,7 @@ definePageMeta({
 
 const route = useRoute()
 const router = useRouter()
+const toast = useToast()
 const formateo = useFormatters()
 
 const clienteId = computed(() => Number(route.params.id))
@@ -119,6 +121,33 @@ const columnsPagos = [
   { accessorKey: 'mora', header: 'Mora' },
   { accessorKey: 'estado', header: 'Estado' }
 ]
+
+// ---------------------------------------------------------------------------
+// Envío manual por WhatsApp desde la ficha del cliente
+// ---------------------------------------------------------------------------
+const modalWa = ref(false)
+const cuerpoWa = ref('')
+const enviandoWa = ref(false)
+
+const tieneTelefono = computed(() => (cliente.value?.telefono ?? '').trim().length >= 7)
+
+async function enviarWa() {
+  if (!cliente.value || !cuerpoWa.value.trim()) return
+  enviandoWa.value = true
+  try {
+    const res = await enviarWhatsappCliente(cliente.value.id, cuerpoWa.value.trim())
+    if (res.estado === 'enviado') {
+      toast.add({ title: 'Mensaje enviado por WhatsApp', description: `Destinatario: ${res.destinatario}`, color: 'success' })
+      modalWa.value = false
+    } else {
+      toast.add({ title: 'No se pudo enviar', description: res.motivo ?? undefined, color: 'error' })
+    }
+  } catch (e) {
+    toast.add({ title: (e as { detail?: string }).detail ?? 'No se pudo enviar por WhatsApp', color: 'error' })
+  } finally {
+    enviandoWa.value = false
+  }
+}
 </script>
 
 <template>
@@ -176,8 +205,59 @@ const columnsPagos = [
             entidad="cliente"
             :estado="cliente.estado ?? 'activo'"
           />
+          <UButton
+            label="Enviar WhatsApp"
+            icon="i-lucide-message-circle"
+            color="success"
+            variant="outline"
+            size="sm"
+            :disabled="!tieneTelefono"
+            :title="tieneTelefono ? 'Enviar mensaje al cliente' : 'El cliente no tiene teléfono registrado'"
+            @click="() => { cuerpoWa = ''; modalWa = true }"
+          />
         </div>
       </div>
+
+      <!-- Modal de envío manual por WhatsApp -->
+      <UModal
+        :open="modalWa"
+        @update:open="modalWa = $event"
+      >
+        <template #title>
+          Enviar WhatsApp a {{ cliente.nombre }}
+        </template>
+        <template #body>
+          <UFormField
+            label="Mensaje"
+            hint="Admite variables {{cliente_nombre}}, {{empresa_nombre}}, {{empresa_telefono}}, etc."
+          >
+            <UTextarea
+              v-model="cuerpoWa"
+              :rows="5"
+              class="w-full"
+              placeholder="Hola {{cliente_nombre}}, ..."
+            />
+          </UFormField>
+        </template>
+        <template #footer>
+          <div class="flex justify-end gap-2 w-full">
+            <UButton
+              label="Cancelar"
+              color="neutral"
+              variant="outline"
+              @click="modalWa = false"
+            />
+            <UButton
+              label="Enviar"
+              icon="i-lucide-send"
+              color="success"
+              :loading="enviandoWa"
+              :disabled="!cuerpoWa.trim()"
+              @click="enviarWa"
+            />
+          </div>
+        </template>
+      </UModal>
 
       <UTabs
         v-model="tab"

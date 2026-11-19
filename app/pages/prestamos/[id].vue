@@ -10,6 +10,7 @@ import RenovarModal from '~/components/prestamos/RenovarModal.vue'
 import MarcarPerdidoModal from '~/components/prestamos/MarcarPerdidoModal.vue'
 import AjustarCapitalModal from '~/components/prestamos/AjustarCapitalModal.vue'
 import ReestructurarModal from '~/components/prestamos/ReestructurarModal.vue'
+import { enviarWhatsappCliente } from '~/services/api/whatsapp'
 
 definePageMeta({
   middleware: 'auth'
@@ -40,6 +41,36 @@ inicializar()
 
 const prestamo = computed(() => detalle.value)
 const esActivo = computed(() => prestamo.value?.estado === 'activo')
+
+// Envío manual por WhatsApp desde la ficha del préstamo (al cliente asociado)
+const waAbierto = ref(false)
+const waCuerpo = ref('')
+const waEnviando = ref(false)
+const waTelefonoOk = computed(() => (prestamo.value?.cliente?.telefono ?? '').trim().length >= 7)
+
+function abrirWa() {
+  waCuerpo.value = ''
+  waAbierto.value = true
+}
+
+async function enviarWa() {
+  const clienteId = prestamo.value?.cliente?.id
+  if (!clienteId || !waCuerpo.value.trim()) return
+  waEnviando.value = true
+  try {
+    const res = await enviarWhatsappCliente(clienteId, waCuerpo.value.trim())
+    if (res.estado === 'enviado') {
+      toast.add({ title: 'Mensaje enviado por WhatsApp', description: `Destinatario: ${res.destinatario}`, color: 'success' })
+      waAbierto.value = false
+    } else {
+      toast.add({ title: 'No se pudo enviar', description: res.motivo ?? undefined, color: 'error' })
+    }
+  } catch (e) {
+    toast.add({ title: (e as { detail?: string }).detail ?? 'No se pudo enviar por WhatsApp', color: 'error' })
+  } finally {
+    waEnviando.value = false
+  }
+}
 
 function abrirPagoCuota(cuota: PrestamoCuota) {
   cuotaSeleccionada.value = cuota
@@ -178,6 +209,16 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             Registrar pago
           </UButton>
           <UButton
+            color="success"
+            variant="outline"
+            icon="i-lucide-message-circle"
+            :disabled="!waTelefonoOk"
+            :title="waTelefonoOk ? 'Enviar mensaje al cliente' : 'El cliente no tiene teléfono registrado'"
+            @click="abrirWa"
+          >
+            WhatsApp
+          </UButton>
+          <UButton
             color="primary"
             icon="i-lucide-refresh-cw"
             variant="outline"
@@ -194,7 +235,7 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             Perdido
           </UButton>
           <UButton
-            v-if="auth.isAdmin"
+            v-if="auth.esGestion"
             color="neutral"
             variant="outline"
             icon="i-lucide-coins"
@@ -203,7 +244,7 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             Ajustar capital
           </UButton>
           <UButton
-            v-if="auth.isAdmin"
+            v-if="auth.esGestion"
             color="warning"
             variant="outline"
             icon="i-lucide-refresh-ccw"
@@ -272,6 +313,47 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
         @pago-online="abrirPagoOnline"
       />
     </template>
+
+    <!-- Modal de envío manual por WhatsApp al cliente del préstamo -->
+    <UModal
+      :open="waAbierto"
+      @update:open="waAbierto = $event"
+    >
+      <template #title>
+        Enviar WhatsApp a {{ prestamo?.cliente?.nombre }}
+      </template>
+      <template #body>
+        <UFormField
+          label="Mensaje"
+          hint="Admite variables {{cliente_nombre}}, {{prestamo_monto}}, {{empresa_nombre}}, etc."
+        >
+          <UTextarea
+            v-model="waCuerpo"
+            :rows="5"
+            class="w-full"
+            placeholder="Hola {{cliente_nombre}}, ..."
+          />
+        </UFormField>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2 w-full">
+          <UButton
+            label="Cancelar"
+            color="neutral"
+            variant="outline"
+            @click="waAbierto = false"
+          />
+          <UButton
+            label="Enviar"
+            icon="i-lucide-send"
+            color="success"
+            :loading="waEnviando"
+            :disabled="!waCuerpo.trim()"
+            @click="enviarWa"
+          />
+        </div>
+      </template>
+    </UModal>
 
     <PrestamoPagoModal
       :open="pagoAbierto"

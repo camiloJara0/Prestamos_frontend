@@ -39,6 +39,8 @@ const form = reactive({
   capital_prestado: null as number | null,
   porcentaje_interes: null as number | null,
   numero_cuotas: null as number | null,
+  aplicacion: null as string | null,
+  dias_entre_cuotas: null as number | null,
   observaciones: ''
 })
 
@@ -78,7 +80,9 @@ const calculo = computed(() => {
   return calcularPrestamo({
     capital_prestado: form.capital_prestado,
     porcentaje_interes: form.porcentaje_interes,
-    numero_cuotas: form.numero_cuotas
+    numero_cuotas: form.numero_cuotas,
+    aplicacion: form.aplicacion,
+    dias_entre_cuotas: form.dias_entre_cuotas
   })
 })
 
@@ -123,6 +127,11 @@ watch(() => form.tipo_prestamo_id, (id) => {
   const tipo = todosTipos.value.find(t => t.id === id)
   if (tipo?.interes_mensual != null) {
     form.porcentaje_interes = tipo.interes_mensual
+    form.aplicacion = tipo.aplicacion_interes
+    form.dias_entre_cuotas = tipo.intervalo_pago == 'quincenal' ? 15
+                              : tipo.intervalo_pago == 'bimestral' ? 60
+                              : tipo.intervalo_pago == 'personalizado' ? parseInt(tipo.intervalo_pago)
+                              : 30
   }
   if (tipo?.max_cuotas != null) {
     form.numero_cuotas = tipo.max_cuotas
@@ -457,7 +466,7 @@ defineExpose({ submit, validar, form })
           color="neutral"
           variant="soft"
           label="Cancelar"
-          @click="modalClienteAbierto = false"
+          @click="() => {modalClienteAbierto = false}"
         />
         <UButton
           color="primary"
@@ -486,7 +495,7 @@ defineExpose({ submit, validar, form })
           color="neutral"
           variant="soft"
           label="Cancelar"
-          @click="modalTipoAbierto = false"
+          @click="() => {modalTipoAbierto = false}"
         />
         <UButton
           color="primary"

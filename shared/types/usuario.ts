@@ -1,4 +1,4 @@
-export type RolUsuario = 'admin' | 'usuario'
+export type RolUsuario = 'admin' | 'prestamista' | 'usuario'
 export type EstadoUsuario = 'activo' | 'inactivo'
 
 export type Usuario = {

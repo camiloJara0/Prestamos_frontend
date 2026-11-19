@@ -123,7 +123,7 @@ const columns = [
           Actualizar
         </UButton>
         <span
-          v-if="auth.isAdmin"
+          v-if="auth.esGestion"
           class="text-xs text-gray-500 dark:text-gray-400 ml-auto"
         >
           Aprueba o rechaza desde el detalle de cada solicitud.

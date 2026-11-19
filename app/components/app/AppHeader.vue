@@ -27,9 +27,9 @@ const userMenuItems = computed(() => [
   { label: auth.user?.email ?? '', disabled: true },
   { type: 'separator' as const },
   { label: 'Perfil', icon: 'i-lucide-user', to: '/perfil' },
-  { label: 'Atajos (Ctrl+K)', icon: 'i-lucide-keyboard', click: () => {} },
+  { label: 'Atajos (Ctrl+K)', icon: 'i-lucide-keyboard', onSelect: () => {} },
   { type: 'separator' as const },
-  { label: 'Cerrar sesión', icon: 'i-lucide-log-out', click: () => cerrarSesion() }
+  { label: 'Cerrar sesión', icon: 'i-lucide-log-out', onSelect: () => cerrarSesion() }
 ])
 
 async function cerrarSesion() {
@@ -102,18 +102,18 @@ if (import.meta.client) {
       color="neutral"
       variant="ghost"
       size="sm"
-      @click="calculadoraAbierta = true"
+      @click="() => { calculadoraAbierta = true }"
     />
 
     <UButton
-      v-if="auth.isAdmin"
+      v-if="auth.esGestion"
       icon="i-lucide-upload"
       color="neutral"
       variant="ghost"
       size="sm"
       label="Importar"
       class="hidden md:flex"
-      @click="importarAbierto = true"
+      @click="() => { importarAbierto = true }"
     />
 
     <div class="h-5 w-px bg-gray-200 dark:bg-gray-700 hidden md:block" />
@@ -132,7 +132,7 @@ if (import.meta.client) {
         variant="ghost"
         icon="i-lucide-user"
         size="sm"
-        :label="auth.user?.nombre ?? 'Usuario'"
+        :label="auth.user?.email?.split('@')[0] ?? 'Usuario'"
       />
     </UDropdownMenu>
 

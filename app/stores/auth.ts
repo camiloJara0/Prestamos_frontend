@@ -17,9 +17,15 @@ export const useAuthStore = defineStore('auth', {
 
   getters: {
     isAuthenticated: (state): boolean => !!state.accessToken,
+    /** Equipo de desarrollo: acceso completo (usuarios + métricas globales). */
     isAdmin: (state): boolean => state.user?.rol === 'admin',
+    /** Prestamista: acceso total excepto módulo de usuarios y métricas globales. */
+    isPrestamista: (state): boolean => state.user?.rol === 'prestamista',
+    /** Gestión: admin o prestamista (todo el sistema salvo /usuarios y global). */
+    esGestion: (state): boolean => state.user?.rol === 'admin' || state.user?.rol === 'prestamista',
     hasAccess: state => (rolRequerido: string): boolean => {
       if (rolRequerido === 'admin') return state.user?.rol === 'admin'
+      if (rolRequerido === 'gestion') return state.user?.rol === 'admin' || state.user?.rol === 'prestamista'
       return !!state.user
     }
   },

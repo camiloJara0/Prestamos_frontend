@@ -40,9 +40,18 @@ export function calcularPrestamo(params: {
   capital_prestado: number
   porcentaje_interes: number
   numero_cuotas: number
+  aplicacion: string
+  dias_entre_cuotas: number
 }): CalculoPrestamo {
-  const { capital_prestado, porcentaje_interes, numero_cuotas } = params
-  const interes_total = redondear(capital_prestado * (porcentaje_interes / 100) * numero_cuotas)
+  const { capital_prestado, porcentaje_interes, numero_cuotas, aplicacion, dias_entre_cuotas } = params
+  let interes_total = 0
+  if(aplicacion === 'mensual'){
+      let meses = Math.max(1, Math.round(numero_cuotas * dias_entre_cuotas / 30))
+      console.log(meses)
+      interes_total = Math.round(capital_prestado * (porcentaje_interes / 100) * meses)
+  } else {
+    interes_total = redondear(capital_prestado * (porcentaje_interes / 100) * numero_cuotas)
+  }
   const monto_total = redondear(capital_prestado + interes_total)
   const valor_cuota = redondear(monto_total / numero_cuotas)
   return {

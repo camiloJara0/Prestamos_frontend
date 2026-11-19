@@ -50,12 +50,13 @@ const form = reactive({
 
 const errores = ref<Record<string, string>>({})
 
+watch(() => form, (nuevo) => {
+  console.log(nuevo)
+})
+
 watch(() => props.errorCampo, (e) => {
   errores.value = { ...errores.value, ...e }
 }, { deep: true })
-
-const nombre = computed(() => form.nombre)
-const cedula = computed(() => form.cedula)
 
 function limpiarCampo(campo: string) {
   const next: Record<string, string> = {}
@@ -105,22 +106,24 @@ defineExpose({ submit, validar })
       :error="errores.nombre"
     >
       <UInput
-        v-model="nombre"
+        v-model="form.nombre"
         placeholder="Nombre del cliente"
         icon="i-lucide-user"
+        class="w-full"
         @update:model-value="() => limpiarCampo('nombre')"
-      />
+        />
     </UFormField>
     <UFormField
       label="Cédula *"
       :error="errores.cedula"
     >
       <UInput
-        v-model="cedula"
+        v-model="form.cedula"
         placeholder="Cédula"
         icon="i-lucide-id-card"
+        class="w-full"
         @update:model-value="() => limpiarCampo('cedula')"
-      />
+        />
     </UFormField>
     <UFormField
       label="Teléfono"
@@ -130,6 +133,7 @@ defineExpose({ submit, validar })
         v-model="form.telefono"
         placeholder="Teléfono"
         icon="i-lucide-phone"
+        class="w-full"
       />
     </UFormField>
     <UFormField
@@ -140,8 +144,9 @@ defineExpose({ submit, validar })
         v-model="form.email"
         placeholder="Email"
         icon="i-lucide-mail"
-        @update:model-value="() => limpiarCampo('email')"
-      />
+        class="w-full"
+        />
+        <!-- @update:model-value="() => limpiarCampo('email')" -->
     </UFormField>
     <UFormField
       label="Dirección"
@@ -151,6 +156,7 @@ defineExpose({ submit, validar })
         v-model="form.direccion"
         placeholder="Dirección"
         icon="i-lucide-map-pin"
+        class="w-full"
       />
     </UFormField>
     <UFormField
@@ -160,6 +166,7 @@ defineExpose({ submit, validar })
       <UInput
         v-model="form.persona_referencia"
         placeholder="Persona de referencia"
+        class="w-full"
       />
     </UFormField>
     <UFormField
@@ -170,6 +177,7 @@ defineExpose({ submit, validar })
         v-model="form.telefono_referencia"
         placeholder="Teléfono de referencia"
         icon="i-lucide-phone-call"
+        class="w-full"
       />
     </UFormField>
     <UFormField
@@ -179,6 +187,7 @@ defineExpose({ submit, validar })
       <USelect
         v-model="form.estado"
         :items="[{ label: 'Activo', value: 'activo' }, { label: 'Inactivo', value: 'inactivo' }]"
+        class="w-full"
       />
     </UFormField>
     <UFormField

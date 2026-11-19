@@ -11,6 +11,7 @@ const props = defineProps<{
   prestamo: PrestamoDetalle | null
   cuota?: PrestamoCuota | null
 }>()
+const prestamo = computed(() => props.prestamo)
 
 const emit = defineEmits<{
   'update:open': [value: boolean]
@@ -24,16 +25,25 @@ const isOpen = computed({
 
 const toast = useToast()
 const formateo = useFormatters()
-const { crear, descargarComprobante } = usePagos()
+const { crear, descargarComprobante, enviarWhatsapp } = usePagos()
 const { tipos: tiposPago, fetch: fetchTiposPago } = useTiposPago()
 
 const formRef = ref<{ submit: () => void } | null>(null)
 const enviando = ref(false)
 const pagoCreado = ref<Pago | null>(null)
 const descargandoComprobante = ref(false)
+const enviandoWhatsapp = ref(false)
+const envioWhatsapp = ref<{ estado: string, motivo: string | null } | null>(null)
+
+const cliente = computed(() => prestamo.value?.cliente ?? null)
+const tieneTelefono = computed(() => {
+  const tel = (cliente.value?.telefono ?? '').trim()
+  return tel.length >= 7
+})
 
 async function inicializar() {
   pagoCreado.value = null
+  envioWhatsapp.value = null
   await fetchTiposPago()
 }
 
@@ -69,6 +79,40 @@ async function descargarComprobantePago() {
   }
 }
 
+/** Envía el comprobante PDF por WhatsApp al cliente (con reenvíos permitidos). */
+async function enviarPorWhatsapp() {
+  if (!pagoCreado.value) return
+  enviandoWhatsapp.value = true
+  try {
+    const res = await enviarWhatsapp(pagoCreado.value.id)
+    envioWhatsapp.value = { estado: res.estado, motivo: res.motivo }
+
+    if (res.estado === 'enviado') {
+      toast.add({
+        title: 'Comprobante enviado por WhatsApp',
+        description: `Enviado al ${res.destinatario}`,
+        color: 'success'
+      })
+    } else if (res.whatsapp_url) {
+      // Sin proveedor API configurado: se abre el flujo manual de WhatsApp
+      // con el mensaje listo; el PDF puede adjuntarse desde la descarga.
+      toast.add({
+        title: 'Apertura de WhatsApp',
+        description: res.motivo || 'Se abrió WhatsApp con el mensaje listo para enviar.',
+        color: 'warning'
+      })
+      window.open(res.whatsapp_url, '_blank', 'noopener')
+    } else {
+      toast.add({ title: 'No se pudo enviar', description: res.motivo || undefined, color: 'error' })
+    }
+  } catch (e) {
+    const err = e as { status: number, detail: string }
+    toast.add({ title: err.detail || 'No se pudo enviar por WhatsApp', color: 'error' })
+  } finally {
+    enviandoWhatsapp.value = false
+  }
+}
+
 function cerrar() {
   isOpen.value = false
 }
@@ -77,6 +121,7 @@ function cerrar() {
 <template>
   <UModal
     :open="isOpen"
+    :ui="{ content: 'max-w-3xl' }"
     @update:open="isOpen = $event"
   >
     <template #title>
@@ -102,15 +147,41 @@ function cerrar() {
           <p class="text-sm text-gray-500">
             Recibo {{ pagoCreado.referencia_recibo }} · {{ formateo.formatoMoneda(pagoCreado.valor_pagado) }}
           </p>
+          <p
+            v-if="envioWhatsapp"
+            class="text-xs mt-1"
+            :class="envioWhatsapp.estado === 'enviado' ? 'text-success' : 'text-warning'"
+          >
+            {{ envioWhatsapp.estado === 'enviado'
+              ? 'Comprobante enviado por WhatsApp'
+              : (envioWhatsapp.motivo ?? 'Pendiente de envío') }}
+          </p>
         </div>
-        <UButton
-          label="Descargar comprobante (PDF)"
-          icon="i-lucide-file-down"
-          color="primary"
-          variant="outline"
-          :loading="descargandoComprobante"
-          @click="descargarComprobantePago"
-        />
+        <div class="flex flex-wrap justify-center gap-2">
+          <UButton
+            label="Descargar comprobante (PDF)"
+            icon="i-lucide-file-down"
+            color="primary"
+            variant="outline"
+            :loading="descargandoComprobante"
+            @click="descargarComprobantePago"
+          />
+          <UButton
+            label="Enviar por WhatsApp"
+            icon="i-lucide-message-circle"
+            color="success"
+            :loading="enviandoWhatsapp"
+            :disabled="!tieneTelefono"
+            :title="tieneTelefono ? 'Enviar el comprobante al cliente' : 'El cliente no tiene teléfono registrado'"
+            @click="enviarPorWhatsapp"
+          />
+        </div>
+        <p
+          v-if="!tieneTelefono"
+          class="text-xs text-gray-400"
+        >
+          El cliente no tiene número telefónico registrado; actualiza su ficha para habilitar el envío.
+        </p>
       </div>
       <PagoForm
         v-else

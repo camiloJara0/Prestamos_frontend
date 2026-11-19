@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  middleware: 'admin'
+  middleware: 'gestion'
 })
 
 const { activa, alCambiarTab } = useHubTabs('parametros', () => ['parametros', 'tipos-prestamo', 'tipos-pago'])

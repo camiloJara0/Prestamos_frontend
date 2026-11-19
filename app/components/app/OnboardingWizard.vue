@@ -228,7 +228,7 @@ async function finalizar() {
           <div
             v-for="(paso, i) in pasos"
             :key="paso.id"
-            class="flex items-center"
+            class="flex items-center w-full"
           >
             <div
               class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors"
@@ -243,7 +243,7 @@ async function finalizar() {
             </div>
             <div
               v-if="i < pasos.length - 1"
-              class="w-8 h-0.5 mx-1"
+              class="flex-1 h-0.5 mx-1"
               :class="i < pasoActual ? 'bg-green-500' : 'bg-gray-200 dark:bg-gray-700'"
             />
           </div>

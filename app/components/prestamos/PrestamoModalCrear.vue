@@ -97,7 +97,7 @@ async function guardar(data: PrestamoCreate) {
           color="neutral"
           variant="outline"
           :disabled="enviando"
-          @click="isOpen = false"
+          @click="() => {isOpen = false}"
         />
         <UButton
           label="Crear préstamo"

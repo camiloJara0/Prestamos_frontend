@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  middleware: 'admin'
+  middleware: 'gestion'
 })
 
 await navigateTo('/perfil?tab=auditoria', { replace: true })

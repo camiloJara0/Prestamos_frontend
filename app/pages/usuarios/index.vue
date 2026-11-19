@@ -27,7 +27,7 @@ const filtroEstado = ref<string | undefined>(undefined)
 const schema = z.object({
   nombre: z.string().min(1, 'El nombre es requerido').max(100, 'Máximo 100 caracteres'),
   email: z.string().email('Email inválido'),
-  rol: z.enum(['admin', 'usuario']),
+  rol: z.enum(['admin', 'prestamista', 'usuario']),
   password: z.string().min(6, 'Mínimo 6 caracteres').optional().or(z.literal('')),
   estado: z.enum(['activo', 'inactivo']).default('activo')
 })
@@ -35,7 +35,7 @@ const schema = z.object({
 const form = reactive({
   nombre: '',
   email: '',
-  rol: 'usuario' as 'admin' | 'usuario',
+  rol: 'usuario' as 'admin' | 'prestamista' | 'usuario',
   password: '',
   estado: 'activo' as 'activo' | 'inactivo'
 })
@@ -59,6 +59,12 @@ async function cargarUsuarios() {
 }
 
 inicializar()
+
+const etiquetasRol: Record<string, string> = {
+  admin: 'Administrador',
+  prestamista: 'Prestamista',
+  usuario: 'Usuario'
+}
 
 const usuariosFiltrados = computed(() => {
   let items = usuarios.value?.items ?? []
@@ -222,7 +228,7 @@ async function confirmarEliminarUsuario() {
           { accessorKey: 'id', header: 'ID' },
           { accessorKey: 'nombre', header: 'Nombre' },
           { accessorKey: 'email', header: 'Email' },
-          { accessorKey: 'rol', header: 'Rol', cell: ({ row }) => row.original.rol === 'admin' ? 'Administrador' : 'Usuario' },
+          { accessorKey: 'rol', header: 'Rol', cell: ({ row }) => etiquetasRol[String(row.original.rol)] ?? String(row.original.rol) },
           { accessorKey: 'estado', header: 'Estado', cell: ({ row }) => row.original.estado === 'activo' ? 'Activo' : 'Inactivo' },
           { accessorKey: 'acciones', header: 'Acciones' }
         ]"
@@ -318,7 +324,11 @@ async function confirmarEliminarUsuario() {
             <USelect
               v-model="form.rol"
               class="w-full"
-              :items="[{ label: 'Administrador', value: 'admin' }, { label: 'Usuario', value: 'usuario' }]"
+              :items="[
+                { label: 'Administrador', value: 'admin' },
+                { label: 'Prestamista', value: 'prestamista' },
+                { label: 'Usuario', value: 'usuario' }
+              ]"
             />
           </UFormField>
           <UFormField

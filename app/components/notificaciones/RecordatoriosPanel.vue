@@ -4,6 +4,7 @@ import type { Plantilla } from '#shared/types/plantilla'
 import { getDestinatarios, previsualizarRecordatorio, enviarRecordatorio } from '~/services/api/recordatorios'
 import { getPlantillas } from '~/services/api/plantilla'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
+import EmptyState from '../ui/EmptyState.vue'
 
 const toast = useToast()
 const formateo = useFormatters()
@@ -63,7 +64,11 @@ const columns = [
 async function cargarPlantillas() {
   try {
     plantillas.value = await getPlantillas()
-    if (!plantillaId.value) plantillaId.value = plantillas.value[0]?.id
+    if (!plantillaId.value) {
+      // Canal principal: WhatsApp (los recordatorios se envían por ahí).
+      const wa = plantillas.value.find(p => p.canal === 'whatsapp')
+      plantillaId.value = (wa ?? plantillas.value[0])?.id
+    }
   } catch {
     toast.add({ title: 'No se pudieron cargar las plantillas', color: 'error' })
   }
@@ -216,7 +221,7 @@ cargarDestinatarios()
             color="primary"
             icon="i-lucide-send"
             :disabled="!plantillaId || !hayDestinatarios"
-            @click="confirmandoEnvio = true"
+            @click="() => {confirmandoEnvio = true}"
           >
             Enviar a {{ destinatarios?.total ?? 0 }} destinatarios
           </UButton>
