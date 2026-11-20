@@ -11,8 +11,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || data.titulo || 'LoanSoft'
   const options = {
     body: data.body || data.mensaje || '',
-    icon: '/icons/icon-192x192.png',
-    badge: '/icons/icon-192x192.png',
+    icon: '/icons/pwa-192x192.png',
+    badge: '/icons/pwa-192x192.png',
     data: { url: data.url || '/' }
   }
 

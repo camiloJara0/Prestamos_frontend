@@ -24,8 +24,8 @@ export function useNotifications() {
   function sendNotification(title: string, options?: NotificationOptions) {
     if (!isGranted.value) return
     new Notification(title, {
-      icon: '/icons/icon-192x192.png',
-      badge: '/icons/icon-192x192.png',
+      icon: '/icons/pwa-192x192.png',
+      badge: '/icons/pwa-192x192.png',
       ...options
     })
   }

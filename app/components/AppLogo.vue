@@ -1,8 +1,10 @@
 <template>
-  <span
+  <img
+    src="/brand/isotipo.svg"
+    alt="LoanSoft"
     class="app-logo"
     aria-hidden="true"
-  >LS</span>
+  >
 </template>
 
 <style scoped>
@@ -11,13 +13,6 @@
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 0.375rem;
-  align-items: center;
-  justify-content: center;
-  background: rgba(124, 58, 237, 0.22);
-  color: #a78bf4;
-  font-family: Poppins, sans-serif;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  box-shadow: 0 1px 2px rgba(91, 45, 142, 0.25);
 }
 </style>
