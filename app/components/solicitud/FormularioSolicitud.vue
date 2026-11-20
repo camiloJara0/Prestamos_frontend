@@ -60,7 +60,7 @@ function enviar() {
 
 <template>
   <form
-    class="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4 sm:p-6"
+    class="rounded-2xl border border-white/10 bg-white/3 p-5 space-y-4 sm:p-6"
     @submit.prevent="enviar"
   >
     <div class="rounded-xl border border-violet-400/20 bg-violet-500/10 p-4 text-sm leading-relaxed text-white/75">
@@ -72,6 +72,7 @@ function enviar() {
 
     <div class="grid gap-4 sm:grid-cols-2">
       <UFormField
+        class="dark"
         label="Nombre completo"
         required
         :error="errores.nombre"
@@ -79,11 +80,12 @@ function enviar() {
         <UInput
           v-model="form.nombre"
           placeholder="Juan Pérez"
-          class="w-full"
+          class="w-full dark"
           size="lg"
         />
       </UFormField>
       <UFormField
+        class="dark"
         label="Cédula"
         required
         :error="errores.cedula"
@@ -91,11 +93,12 @@ function enviar() {
         <UInput
           v-model="form.cedula"
           placeholder="1234567890"
-          class="w-full"
+          class="w-full dark"
           size="lg"
         />
       </UFormField>
       <UFormField
+        class="dark"
         label="Teléfono"
         required
         :error="errores.telefono"
@@ -103,11 +106,12 @@ function enviar() {
         <UInput
           v-model="form.telefono"
           placeholder="3001234567"
-          class="w-full"
+          class="w-full dark"
           size="lg"
         />
       </UFormField>
       <UFormField
+        class="dark"
         label="Correo electrónico"
         :error="errores.email"
       >
@@ -115,13 +119,14 @@ function enviar() {
           v-model="form.email"
           type="email"
           placeholder="tu@correo.com"
-          class="w-full"
+          class="w-full dark"
           size="lg"
         />
       </UFormField>
     </div>
 
     <UFormField
+      class="dark"
       label="¿Para qué necesitas el préstamo?"
       required
       :error="errores.motivo"
@@ -130,7 +135,7 @@ function enviar() {
         v-model="form.motivo"
         :rows="3"
         placeholder="Ej: Capital de trabajo para mi negocio..."
-        class="w-full"
+        class="w-full dark"
       />
     </UFormField>
 

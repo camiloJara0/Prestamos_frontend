@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import SyncIssuesModal from './SyncIssuesModal.vue'
+
 const syncStore = useSyncStore()
+
+const abierto = ref(false)
 
 const tooltipText = computed(() => {
   const parts: string[] = []
@@ -11,6 +15,7 @@ const tooltipText = computed(() => {
   if (syncStore.pendingCount > 0) {
     parts.push(`${syncStore.pendingCount} pendiente(s)`)
   }
+  parts.push('Clic para ver la cola y el historial')
   return parts.join(' · ')
 })
 
@@ -27,7 +32,10 @@ const dotColor = computed(() => {
 
 <template>
   <UTooltip :text="tooltipText">
-    <div class="flex items-center gap-1.5 cursor-default">
+    <div
+      class="flex items-center gap-1.5 cursor-pointer"
+      @click="abierto = true"
+    >
       <span
         class="w-2 h-2 rounded-full shrink-0"
         :class="[dotColor, { 'animate-pulse': syncStore.syncing }]"
@@ -40,4 +48,5 @@ const dotColor = computed(() => {
       </span>
     </div>
   </UTooltip>
+  <SyncIssuesModal v-model:open="abierto" />
 </template>

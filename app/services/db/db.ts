@@ -38,11 +38,24 @@ export interface CobranzaNota {
   usuario: string | null
 }
 
+export type ResultadoSync = 'exitoso' | 'error' | 'pendiente' | 'descartado'
+
+export interface RegistroSyncLog {
+  id?: number
+  fecha: string
+  operacion: string
+  entidad: string
+  resultado: ResultadoSync
+  mensaje: string | null
+  intentos: number
+}
+
 class LoanSoftDB extends Dexie {
   cacheMeta!: Table<CacheMeta>
   outbox!: Table<OutboxItem>
   auditLog!: Table<AuditLog>
   cobranzaNotas!: Table<CobranzaNota>
+  syncLog!: Table<RegistroSyncLog, number>
 
   constructor() {
     super('loansoft')
@@ -51,6 +64,10 @@ class LoanSoftDB extends Dexie {
       outbox: 'id, tipo, estado, createdAt',
       auditLog: '++id, timestamp, accion, entidad, entidadId',
       cobranzaNotas: '++id, prestamoId, fecha, tipo'
+    })
+    // Fase 3 (offline): trazabilidad de sincronización
+    this.version(2).stores({
+      syncLog: '++id, fecha, entidad, resultado'
     })
   }
 }

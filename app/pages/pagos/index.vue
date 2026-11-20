@@ -19,6 +19,7 @@ const motivoDevolucion = ref('')
 const errorMotivo = ref<string | null>(null)
 const enviandoDevolucion = ref(false)
 const comprobanteDescargando = ref<number | null>(null)
+const importarAbierto = ref(false)
 
 const opcionesClientes = ref<{ label: string, value: number }[]>([])
 const opcionesTipos = ref<{ label: string, value: number }[]>([])
@@ -152,6 +153,14 @@ const columns = [
       icono="i-lucide-receipt"
     >
       <template #actions>
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-file-up"
+          @click="importarAbierto = true"
+        >
+          Importar
+        </UButton>
         <UButton
           color="neutral"
           variant="outline"
@@ -340,5 +349,12 @@ const columns = [
         </div>
       </template>
     </UModal>
+
+    <AppImportarModal
+      :open="importarAbierto"
+      entidad="pagos"
+      @update:open="importarAbierto = $event"
+      @importado="aplicarFiltros"
+    />
   </div>
 </template>

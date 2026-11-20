@@ -54,7 +54,7 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
 </script>
 
 <template>
-  <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-5 sm:p-6">
+  <div class="rounded-2xl border border-white/10 bg-white/3 p-5 space-y-5 sm:p-6">
     <div class="grid gap-4 sm:grid-cols-2">
       <UFormField
         label="Monto a solicitar"
@@ -66,7 +66,7 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
           :min="1000"
           :step="50000"
           size="lg"
-          class="w-full"
+          class="w-full dark"
         />
       </UFormField>
       <UFormField
@@ -80,7 +80,7 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
           :min="1"
           :max="plan?.max_cuotas ?? 120"
           size="lg"
-          class="w-full"
+          class="w-full dark"
         />
       </UFormField>
     </div>
@@ -102,7 +102,7 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
             {{ formateo.formatoMoneda(simulacion.valor_cuota) }}
           </p>
         </div>
-        <div class="rounded-xl border border-white/8 bg-white/[0.04] p-3.5">
+        <div class="rounded-xl border border-white/8 bg-white/4 p-3.5">
           <p class="text-xs text-white/50">
             Interés total
           </p>
@@ -110,7 +110,7 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
             {{ formateo.formatoMoneda(simulacion.interes_total) }}
           </p>
         </div>
-        <div class="rounded-xl border border-white/8 bg-white/[0.04] p-3.5">
+        <div class="rounded-xl border border-white/8 bg-white/4 p-3.5">
           <p class="text-xs text-white/50">
             Monto total a pagar
           </p>
@@ -118,7 +118,7 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
             {{ formateo.formatoMoneda(simulacion.monto_total) }}
           </p>
         </div>
-        <div class="rounded-xl border border-white/8 bg-white/[0.04] p-3.5">
+        <div class="rounded-xl border border-white/8 bg-white/4 p-3.5">
           <p class="text-xs text-white/50">
             Primera cuota
           </p>
@@ -138,6 +138,7 @@ const filasCalendario = computed(() => (simulacion.value?.calendario ?? []).map(
         class="max-h-56 overflow-auto rounded-xl border border-white/10"
       >
         <UiResponsiveTable
+          class="dark text-white!"
           :data="filasCalendario"
           :columns="[
             { accessorKey: 'numero', header: 'Cuota' },

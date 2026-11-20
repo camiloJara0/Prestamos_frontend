@@ -9,57 +9,116 @@ type Metadato = {
   descripcion: string
   sufijo: string
   icono: string
+  tipo?: 'texto' | 'numero' | 'select'
   entero?: boolean
   opciones?: { label: string, value: string }[]
+  visibleCuando?: { clave: string, valor: string }[]
 }
 
 const metadatos: Record<string, Metadato> = {
-  tasa_mora_diaria: {
-    titulo: 'Tasa de mora diaria',
-    descripcion: 'Porcentaje diario que se aplica a las cuotas vencidas cuando el modo de mora es "porcentaje".',
-    sufijo: '%',
-    icono: 'i-lucide-percent'
+  nombre_empresa: {
+    titulo: 'Nombre de la empresa',
+    descripcion: 'Aparece en PDFs, comprobantes, contratos, reportes y mensajes.',
+    sufijo: 'texto',
+    icono: 'i-lucide-building-2',
+    tipo: 'texto'
   },
-  mora_tipo: {
-    titulo: 'Modo de mora diaria',
-    descripcion: 'Define si la mora diaria se calcula como porcentaje de la cuota o como un valor fijo por día de atraso.',
-    sufijo: 'modo',
-    icono: 'i-lucide-scale',
-    opciones: [
-      { label: 'Porcentaje (% de la cuota)', value: 'porcentaje' },
-      { label: 'Valor fijo por día', value: 'fijo' }
-    ]
+  empresa_whatsapp: {
+    titulo: 'Número de WhatsApp',
+    descripcion: 'Número de contacto de la empresa para mensajes y documentos.',
+    sufijo: 'texto',
+    icono: 'i-lucide-message-circle',
+    tipo: 'texto'
   },
-  mora_valor_fijo: {
-    titulo: 'Mora fija por día',
-    descripcion: 'Valor fijo cobrado por cada día de atraso cuando el modo de mora es "fijo" (ej. 3000).',
-    sufijo: 'monto',
-    icono: 'i-lucide-banknote'
-  },
-  interes_minimo: {
-    titulo: 'Interés mínimo',
-    descripcion: 'Porcentaje mínimo de interés aceptado al crear un préstamo.',
-    sufijo: '%',
-    icono: 'i-lucide-trending-down'
+  empresa_telefono: {
+    titulo: 'Teléfono',
+    descripcion: 'Teléfono de la empresa mostrado en mensajes y documentos.',
+    sufijo: 'texto',
+    icono: 'i-lucide-phone',
+    tipo: 'texto'
   },
   dias_gracia_mora: {
     titulo: 'Días de gracia',
     descripcion: 'Días posteriores al vencimiento que se aplican sin generar mora.',
     sufijo: 'días',
     icono: 'i-lucide-calendar-clock',
+    tipo: 'numero',
     entero: true
   },
+  mora_tipo: {
+    titulo: 'Tipo de cálculo',
+    descripcion: 'Define si la mora diaria se calcula como porcentaje de la cuota o como valor fijo por día de atraso.',
+    sufijo: 'tipo',
+    icono: 'i-lucide-scale',
+    tipo: 'select',
+    opciones: [
+      { label: 'Porcentual (% de la cuota)', value: 'porcentaje' },
+      { label: 'Valor fijo por día', value: 'fijo' }
+    ]
+  },
   mora_tipo_calculo: {
-    titulo: 'Cálculo de mora',
-    descripcion: 'Simple: cada día se calcula sobre el valor de la cuota. Compuesta: los días se acumulan sobre el total adeudado (capital + interés + mora previa).',
+    titulo: 'Acumulación',
+    descripcion: 'Simple: cada día se calcula sobre el valor de la cuota. Compuesta: los días se acumulan sobre el total adeudado.',
     sufijo: 'tipo',
     icono: 'i-lucide-calculator',
+    tipo: 'select',
     opciones: [
       { label: 'Simple (sobre la cuota)', value: 'simple' },
       { label: 'Compuesta (acumulativa)', value: 'compuesta' }
     ]
+  },
+  tasa_mora_diaria: {
+    titulo: 'Valor de mora (porcentaje)',
+    descripcion: 'Porcentaje diario que se aplica al valor de la cuota por cada día de atraso.',
+    sufijo: '%',
+    icono: 'i-lucide-percent',
+    tipo: 'numero',
+    visibleCuando: [{ clave: 'mora_tipo', valor: 'porcentaje' }]
+  },
+  mora_valor_fijo: {
+    titulo: 'Valor de mora (fijo)',
+    descripcion: 'Valor monetario cobrado por cada día de atraso (ej. 3000).',
+    sufijo: 'COP',
+    icono: 'i-lucide-banknote',
+    tipo: 'numero',
+    visibleCuando: [{ clave: 'mora_tipo', valor: 'fijo' }]
+  },
+  interes_minimo: {
+    titulo: 'Interés mínimo',
+    descripcion: 'Porcentaje mínimo de interés aceptado al crear un préstamo.',
+    sufijo: '%',
+    icono: 'i-lucide-trending-down',
+    tipo: 'numero'
   }
 }
+
+type Tarjeta = {
+  titulo: string
+  descripcion: string
+  icono: string
+  claves: string[]
+}
+
+const tarjetas: Tarjeta[] = [
+  {
+    titulo: 'Datos de la empresa',
+    descripcion: 'Identidad de tu negocio en documentos y comunicaciones.',
+    icono: 'i-lucide-building-2',
+    claves: ['nombre_empresa', 'empresa_whatsapp', 'empresa_telefono']
+  },
+  {
+    titulo: 'Configuración de mora',
+    descripcion: 'Reglas de cobro de mora aplicadas a cuotas vencidas.',
+    icono: 'i-lucide-scale',
+    claves: ['dias_gracia_mora', 'mora_tipo', 'tasa_mora_diaria', 'mora_valor_fijo', 'mora_tipo_calculo']
+  },
+  {
+    titulo: 'Créditos',
+    descripcion: 'Restricciones de negocio al crear préstamos.',
+    icono: 'i-lucide-wallet',
+    claves: ['interes_minimo']
+  }
+]
 
 const configuraciones = ref<Configuracion[]>([])
 const valores = ref<Record<string, string>>({})
@@ -84,39 +143,59 @@ async function cargar() {
 }
 cargar()
 
+function esVisible(meta: Metadato): boolean {
+  if (!meta.visibleCuando) return true
+  return meta.visibleCuando.some(
+    cond => (valores.value[cond.clave] ?? '') === cond.valor
+  )
+}
+
 function validar(clave: string, valor: string): string | null {
   const meta = metadatos[clave]
-  console.log(valor)
-  const limpio = valor
-  if (limpio === '') return 'El valor es obligatorio'
+  if (valor === '') return 'El valor es obligatorio'
   if (meta?.opciones) {
-    return meta.opciones.some(o => o.value === limpio) ? null : 'Selecciona una opción válida'
+    return meta.opciones.some(o => o.value === valor) ? null : 'Selecciona una opción válida'
   }
-  if(clave == 'nombre_empresa') return null
-  const numero = Number(limpio)
+  if (meta?.tipo === 'texto') return null
+  const numero = Number(valor)
   if (!Number.isFinite(numero)) return 'Debe ser un valor numérico'
   if (numero < 0) return 'No puede ser negativo'
   if (meta?.entero && !Number.isInteger(numero)) return 'Debe ser un número entero'
-  console.log('si', valor)
   return null
 }
 
-async function guardar(c: Configuracion) {
-  const valor = valores.value[c.clave] ?? ''
-  const mensaje = validar(c.clave, valor)
-  if (mensaje) {
-    errores.value = { ...errores.value, [c.clave]: mensaje }
+async function guardarTarjeta(tarjeta: Tarjeta) {
+  const clavesValidas = tarjeta.claves.filter((clave) => {
+    const meta = metadatos[clave]
+    return meta && esVisible(meta) && configuraciones.value.some(c => c.clave === clave)
+  })
+
+  const nuevosErrores: Record<string, string> = {}
+  for (const clave of clavesValidas) {
+    const mensaje = validar(clave, valores.value[clave] ?? '')
+    if (mensaje) nuevosErrores[clave] = mensaje
+  }
+
+  if (Object.keys(nuevosErrores).length > 0) {
+    errores.value = { ...errores.value, ...nuevosErrores }
+    toast.add({ title: 'Corrige los valores marcados antes de guardar', color: 'error' })
     return
   }
-  console.log(mensaje)
-  errores.value = { ...errores.value, [c.clave]: '' }
-  guardando.value = c.clave
+  for (const clave of clavesValidas) {
+    errores.value = { ...errores.value, [clave]: '' }
+  }
+
+  guardando.value = tarjeta.titulo
   try {
-    const actualizada = await actualizarConfiguracion(c.clave, String(valor))
-    configuraciones.value = configuraciones.value.map(item => item.clave === c.clave ? actualizada : item)
-    toast.add({ title: `Parámetro '${c.clave}' actualizado`, color: 'success' })
+    const actualizadas = await Promise.all(
+      clavesValidas.map(clave => actualizarConfiguracion(clave, String(valores.value[clave] ?? '')))
+    )
+    configuraciones.value = configuraciones.value.map(
+      item => actualizadas.find(a => a.clave === item.clave) ?? item
+    )
+    toast.add({ title: `'${tarjeta.titulo}' guardada correctamente`, color: 'success' })
   } catch (e) {
-    toast.add({ title: (e as { detail: string }).detail || 'No se pudo guardar el parámetro', color: 'error' })
+    toast.add({ title: (e as { detail: string }).detail || 'No se pudieron guardar los parámetros', color: 'error' })
   } finally {
     guardando.value = null
   }
@@ -128,8 +207,8 @@ async function guardar(c: Configuracion) {
     <UAlert
       icon="i-lucide-info"
       color="info"
-      title="Valores numéricos y no negativos"
-      description="Si un parámetro no existe, los procesos aplican el valor por defecto documentado en el código. Toda modificación queda registrada en la auditoría con usuario e IP."
+      title="Parámetros de tu negocio"
+      description="Toda modificación queda registrada en la auditoría con usuario e IP. Los parámetros de plataforma (retención, sesiones y límites) se administran desde el Backoffice."
     />
 
     <UAlert
@@ -142,72 +221,86 @@ async function guardar(c: Configuracion) {
 
     <USkeleton
       v-if="loading"
-      class="h-40 rounded-xl"
+      class="h-64 rounded-xl"
     />
 
     <div
       v-else
-      class="grid grid-cols-1 md:grid-cols-3 gap-4"
+      class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start"
     >
       <UCard
-        v-for="c in configuraciones"
-        :key="c.clave"
+        v-for="tarjeta in tarjetas"
+        :key="tarjeta.titulo"
       >
         <template #header>
           <div class="flex items-center gap-2">
             <UIcon
-              :name="metadatos[c.clave]?.icono ?? 'i-lucide-settings'"
-              class="text-primary"
+              :name="tarjeta.icono"
+              class="text-primary size-5"
             />
             <div>
               <h3 class="font-bold">
-                {{ metadatos[c.clave]?.titulo ?? c.clave }}
+                {{ tarjeta.titulo }}
               </h3>
               <p class="text-xs text-gray-500">
-                <code>{{ c.clave }}</code>
+                {{ tarjeta.descripcion }}
               </p>
             </div>
           </div>
         </template>
 
-        <p class="text-sm text-gray-500 mb-4">
-          {{ metadatos[c.clave]?.descripcion ?? c.descripcion }}
-        </p>
+        <div class="space-y-4">
+          <template
+            v-for="clave in tarjeta.claves"
+            :key="clave"
+          >
+            <UFormField
+              v-if="metadatos[clave] && esVisible(metadatos[clave]) && configuraciones.some(c => c.clave === clave)"
+              :label="metadatos[clave].titulo"
+              :description="metadatos[clave].descripcion"
+              :error="errores[clave] || undefined"
+            >
+              <div class="flex gap-2 w-full">
+                <USelect
+                  v-if="metadatos[clave].tipo === 'select'"
+                  v-model="valores[clave]"
+                  :items="metadatos[clave].opciones"
+                  class="w-full"
+                />
+                <UInput
+                  v-else-if="metadatos[clave].tipo === 'texto'"
+                  v-model="valores[clave]"
+                  type="text"
+                  class="w-full"
+                />
+                <UInput
+                  v-else
+                  v-model="valores[clave]"
+                  type="number"
+                  :min="0"
+                  :step="metadatos[clave].entero ? 1 : 0.01"
+                  class="w-full"
+                />
+                <UIcon
+                  :name="metadatos[clave].icono"
+                  class="self-center text-gray-400 size-4 shrink-0"
+                />
+              </div>
+            </UFormField>
+          </template>
+        </div>
 
-        <UFormField
-          :label="`Valor (${metadatos[c.clave]?.sufijo ?? 'valor'})`"
-          :error="errores[c.clave] || undefined"
-        >
-          <div class="flex gap-2 w-full">
-            <USelect
-              v-if="metadatos[c.clave]?.opciones"
-              v-model="valores[c.clave]"
-              :items="metadatos[c.clave]?.opciones"
-              class="w-full"
-            />
-            <UInput
-              v-if="c.clave === 'nombre_empresa'"
-              v-model="valores[c.clave]"
-              type="text"
-              :minlength="0"
-              class="w-full"
-            />
-            <UInput
-              v-else
-              v-model="valores[c.clave]"
-              type="number"
-              :min="0"
-              :step="metadatos[c.clave]?.entero ? 1 : 0.01"
-              class="w-full"
-            />
-            <UButton
-              color="primary"
-              icon="i-lucide-save"
-              :loading="guardando === c.clave"
-              @click="guardar(c)"
-            />
-          </div>
-        </UFormField>
+        <template #footer>
+          <UButton
+            block
+            color="primary"
+            icon="i-lucide-save"
+            :loading="guardando === tarjeta.titulo"
+            @click="guardarTarjeta(tarjeta)"
+          >
+            Guardar cambios
+          </UButton>
+        </template>
       </UCard>
     </div>
   </div>

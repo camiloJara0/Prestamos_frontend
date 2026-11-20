@@ -1,15 +1,27 @@
 <script setup lang="ts">
 const syncStore = useSyncStore()
+const toast = useToast()
 
 const visible = computed(() => !syncStore.isOnline || syncStore.pendingCount > 0)
 
 const message = computed(() => {
-  if (!syncStore.isOnline) return 'Sin conexión — los datos mostrados pueden estar desactualizados. Los pagos se guardarán en cola.'
+  if (!syncStore.isOnline) return 'Sin conexión — los datos mostrados pueden estar desactualizados. Los registros nuevos se guardan en cola.'
   if (syncStore.pendingCount > 0) return `${syncStore.pendingCount} operación(es) pendiente(s) de sincronizar.`
   return ''
 })
 
 const color = computed(() => !syncStore.isOnline ? 'warning' : 'info')
+
+async function sincronizarAhora() {
+  const resumen = await syncStore.sincronizar()
+  if (resumen) {
+    toast.add({
+      title: 'Sincronización completada',
+      description: `${resumen.exitosos} enviados · ${resumen.fallidos} fallidos · ${resumen.conflictos} conflictos`,
+      color: resumen.fallidos + resumen.conflictos > 0 ? 'warning' : 'success'
+    })
+  }
+}
 </script>
 
 <template>
@@ -27,6 +39,14 @@ const color = computed(() => !syncStore.isOnline ? 'warning' : 'info')
         class="w-4 h-4 shrink-0"
       />
       <span>{{ message }}</span>
+      <UButton
+        v-if="syncStore.isOnline && syncStore.pendingCount > 0"
+        label="Sincronizar ahora"
+        size="xs"
+        variant="soft"
+        :loading="syncStore.syncing"
+        @click="sincronizarAhora"
+      />
     </div>
   </Transition>
 </template>

@@ -1,5 +1,10 @@
 import type { Prestamo, PrestamoCreate, PrestamoDetalle, PrestamoFiltros, RenovacionCreate, ReestructuracionCreate, ReestructuracionOut } from '#shared/types/prestamo'
+import type { RespuestaPaginada } from '#shared/types/paginacion'
 import { ajustarCapitalPrestamo, createPrestamo, getPrestamoById, getPrestamos, marcarPrestamoPerdido, reestructurarPrestamo, renovarPrestamo } from '~/services/api/prestamo'
+import { guardarOEncolar } from '~/services/db/escritura'
+import { fetchAndCache } from '~/services/db/repository'
+
+type RespuestaPrestamos = RespuestaPaginada<Prestamo>
 
 export function usePrestamos() {
   const prestamos = ref<Prestamo[]>([])
@@ -13,15 +18,20 @@ export function usePrestamos() {
     loading.value = true
     error.value = null
     try {
-      const response = await getPrestamos(f)
+      const { data, stale } = await fetchAndCache<RespuestaPrestamos>(
+        'prestamos',
+        `lista:${JSON.stringify(f)}`,
+        () => getPrestamos(f)
+      )
       prestamos.value = opciones.anexar
-        ? [...prestamos.value, ...response.items]
-        : response.items
+        ? [...prestamos.value, ...data.items]
+        : data.items
       paginacion.value = {
-        page: response.page,
-        pages: response.pages,
-        total: response.total
+        page: data.page,
+        pages: data.pages,
+        total: data.total
       }
+      error.value = stale ? 'Sin conexión: mostrando datos guardados.' : null
     } catch {
       error.value = 'No se pudieron cargar los préstamos.'
     } finally {
@@ -43,7 +53,7 @@ export function usePrestamos() {
   }
 
   async function crear(data: PrestamoCreate) {
-    const prestamo = await createPrestamo(data)
+    const { data: prestamo } = await guardarOEncolar('crear_prestamo', () => createPrestamo(data), data)
     return prestamo
   }
 

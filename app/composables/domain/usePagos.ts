@@ -2,6 +2,8 @@ import type { Pago, PagoCreate, FiltrosHistorialPagos } from '#shared/types/pago
 import type { RespuestaPaginada } from '#shared/types/paginacion'
 import type { EnvioWhatsappRespuesta } from '~/services/api/pago'
 import { getPagos, createPago, devolverPago, descargarComprobantePago, enviarComprobanteWhatsapp } from '~/services/api/pago'
+import { fetchAndCache } from '~/services/db/repository'
+import { guardarOEncolar } from '~/services/db/escritura'
 
 export function usePagos() {
   const pagos = ref<Pago[]>([])
@@ -15,13 +17,19 @@ export function usePagos() {
     loading.value = true
     error.value = null
     try {
-      const respuesta: RespuestaPaginada<Pago> = await getPagos(filtrosActuales)
-      pagos.value = respuesta.items
+      const clave = `lista:${JSON.stringify(filtrosActuales)}`
+      const { data, stale } = await fetchAndCache<RespuestaPaginada<Pago>>(
+        'pagos',
+        clave,
+        () => getPagos(filtrosActuales)
+      )
+      pagos.value = data.items
       paginacion.value = {
-        page: respuesta.page,
-        pages: respuesta.pages,
-        total: respuesta.total
+        page: data.page,
+        pages: data.pages,
+        total: data.total
       }
+      error.value = stale ? 'Sin conexión: mostrando datos guardados.' : null
     } catch {
       error.value = 'No se pudieron cargar los pagos.'
     } finally {
@@ -38,8 +46,8 @@ export function usePagos() {
   }
 
   async function crear(data: PagoCreate) {
-    const pago = await createPago(data)
-    await recargar()
+    const { data: pago, offline } = await guardarOEncolar('crear_pago', () => createPago(data), data)
+    if (!offline) await recargar()
     return pago
   }
 

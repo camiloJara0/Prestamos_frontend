@@ -3,6 +3,7 @@ import type { GrupoVariables } from '#shared/types/plantilla'
 export interface CredencialesEstado {
   configurado: boolean
   modo: 'corporativo' | 'propio'
+  webhook_url?: string
   credenciales: {
     proveedor: string
     phone_number_id: string

@@ -1,5 +1,8 @@
 import type { Cliente, ClienteCreate } from '#shared/types/clientes'
+import type { RespuestaPaginada } from '#shared/types/paginacion'
 import { createCliente, deleteCliente, getClientes, updateCliente, type FiltrosClientes } from '~/services/api/clientes'
+import { fetchAndCache } from '~/services/db/repository'
+import { guardarOEncolar } from '~/services/db/escritura'
 
 export function useClientes() {
   const clientes = ref<Cliente[]>([])
@@ -13,13 +16,19 @@ export function useClientes() {
     loading.value = true
     error.value = null
     try {
-      const response = await getClientes(filtrosActuales)
+      const clave = `lista:${JSON.stringify(filtrosActuales)}`
+      const { data, stale } = await fetchAndCache<RespuestaPaginada<Cliente>>(
+        'clientes',
+        clave,
+        () => getClientes(filtrosActuales)
+      )
       paginacion.value = {
-        page: response.page,
-        pages: response.pages,
-        total: response.total
+        page: data.page,
+        pages: data.pages,
+        total: data.total
       }
-      clientes.value = response.items
+      clientes.value = data.items
+      error.value = stale ? 'Sin conexión: mostrando datos guardados.' : null
     } catch {
       error.value = 'No se pudieron cargar los clientes.'
     } finally {
@@ -32,8 +41,8 @@ export function useClientes() {
   }
 
   async function crear(data: ClienteCreate) {
-    const cliente = await createCliente(data)
-    await recargar()
+    const { data: cliente, offline } = await guardarOEncolar('crear_cliente', () => createCliente(data), data)
+    if (!offline) await recargar()
     return cliente
   }
 

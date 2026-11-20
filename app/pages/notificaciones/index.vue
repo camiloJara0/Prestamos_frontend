@@ -9,10 +9,9 @@ const items = computed(() => [
   { label: 'Bandeja', value: 'bandeja', icon: 'i-lucide-inbox', slot: 'bandeja' },
   ...(auth.esGestion
     ? [
+        { label: 'Automatizacion', value: 'campanas', icon: 'i-lucide-megaphone', slot: 'campanas' },
         { label: 'Plantillas', value: 'plantillas', icon: 'i-lucide-layout-template', slot: 'plantillas' },
-        { label: 'Recordatorios', value: 'recordatorios', icon: 'i-lucide-alarm-clock', slot: 'recordatorios' },
-        { label: 'WhatsApp', value: 'whatsapp', icon: 'i-lucide-message-circle', slot: 'whatsapp' }
-      ]
+        { label: 'Recordatorios', value: 'recordatorios', icon: 'i-lucide-alarm-clock', slot: 'recordatorios' },      ]
     : [])
 ])
 
@@ -23,7 +22,7 @@ const { activa, alCambiarTab } = useHubTabs('bandeja', () => items.value.map(i =
   <div class="p-4 sm:p-6 space-y-4">
     <UiPageHeader
       titulo="Notificaciones"
-      descripcion="Bandeja de avisos internos, plantillas de mensajes y recordatorios masivos."
+      descripcion="Bandeja de avisos internos, campañas automáticas, plantillas de mensajes y recordatorios masivos."
       icono="i-lucide-bell"
     />
 
@@ -37,6 +36,12 @@ const { activa, alCambiarTab } = useHubTabs('bandeja', () => items.value.map(i =
       </template>
       <template
         v-if="auth.esGestion"
+        #campanas
+      >
+        <NotificacionesCampanasPanel />
+      </template>
+      <template
+        v-if="auth.esGestion"
         #plantillas
       >
         <NotificacionesPlantillasPanel />
@@ -46,12 +51,6 @@ const { activa, alCambiarTab } = useHubTabs('bandeja', () => items.value.map(i =
         #recordatorios
       >
         <NotificacionesRecordatoriosPanel />
-      </template>
-      <template
-        v-if="auth.esGestion"
-        #whatsapp
-      >
-        <NotificacionesWhatsAppPanel />
       </template>
     </UTabs>
   </div>

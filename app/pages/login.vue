@@ -41,7 +41,11 @@ async function ingresar() {
   try {
     await auth.login(email.value, password.value)
     toast.add({ title: 'Bienvenido', color: 'success' })
-    await navigateTo('/')
+    if (auth.isAdmin) {
+      await navigateTo('/backoffice')
+    } else {
+      await navigateTo('/')
+    }
   } catch (e) {
     const err = e as { status: number, detail: string }
     if (err.status === 401) {
@@ -139,7 +143,7 @@ async function ingresar() {
                 size="xs"
                 square
                 :aria-label="mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                @click="mostrarPassword = !mostrarPassword"
+                @click="() => {mostrarPassword = !mostrarPassword}"
               />
             </template>
           </UInput>

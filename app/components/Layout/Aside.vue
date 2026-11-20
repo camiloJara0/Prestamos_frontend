@@ -63,10 +63,6 @@ const navSections = computed<{ label: string, items: NavItem[] }[]>(() => [
     ? [{
         label: 'Configuración',
         items: [
-          // Módulo de usuarios: exclusivo del equipo de desarrollo (admin).
-          ...(auth.isAdmin
-            ? [{ label: 'Usuarios', icon: 'i-lucide-user-cog', to: '/usuarios', admin: true }]
-            : []),
           { label: 'Parámetros', icon: 'i-lucide-settings', to: '/configuracion', admin: true },
           { label: 'Tipos de préstamo', icon: 'i-lucide-tags', to: '/configuracion', tab: 'tipos-prestamo', admin: true },
           { label: 'Tipos de pago', icon: 'i-lucide-list', to: '/configuracion', tab: 'tipos-pago', admin: true },

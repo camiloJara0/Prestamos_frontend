@@ -27,10 +27,23 @@ export async function getPendientes(): Promise<OutboxItem[]> {
   return db.outbox.where('estado').equals('pending').sortBy('createdAt')
 }
 
+/** Elementos por procesar al sincronizar: pendientes y fallidos de red. */
+export async function getRecuperables(): Promise<OutboxItem[]> {
+  const db = getDB()
+  if (!db) return []
+  return db.outbox.where('estado').anyOf(['pending', 'failed']).sortBy('createdAt')
+}
+
 export async function marcarSynced(id: string): Promise<void> {
   const db = getDB()
   if (!db) return
   await db.outbox.update(id, { estado: 'synced' })
+}
+
+export async function marcarSyncing(id: string): Promise<void> {
+  const db = getDB()
+  if (!db) return
+  await db.outbox.update(id, { estado: 'syncing' })
 }
 
 export async function marcarConflict(id: string, error: string): Promise<void> {
@@ -64,6 +77,13 @@ export async function contarPendientes(): Promise<number> {
   const db = getDB()
   if (!db) return 0
   return db.outbox.where('estado').equals('pending').count()
+}
+
+/** Pendientes + fallidos de red (reintentables automáticamente). */
+export async function contarRecuperables(): Promise<number> {
+  const db = getDB()
+  if (!db) return 0
+  return db.outbox.where('estado').anyOf(['pending', 'failed']).count()
 }
 
 export async function contarConflicto(): Promise<number> {

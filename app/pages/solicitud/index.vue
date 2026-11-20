@@ -119,11 +119,11 @@ async function enviarSolicitud(datos: DatosSolicitudPublica) {
   <div class="relative">
     <!-- Fondo del hero de la página -->
     <div
-      class="pointer-events-none absolute inset-x-0 top-0 h-[26rem] overflow-hidden"
+      class="pointer-events-none absolute inset-x-0 top-0 h-104 overflow-hidden"
       aria-hidden="true"
     >
-      <div class="absolute left-1/2 top-0 h-96 w-[46rem] -translate-x-1/2 rounded-full bg-violet-600/18 blur-[110px]" />
-      <div class="absolute inset-0 bg-gradient-to-b from-transparent to-[#07040f]" />
+      <div class="absolute left-1/2 top-0 h-96 w-184 -translate-x-1/2 rounded-full bg-violet-600/18 blur-[110px]" />
+      <div class="absolute inset-0 bg-linear-to-b from-transparent to-[#07040f]" />
     </div>
 
     <div class="relative mx-auto max-w-6xl px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
@@ -139,7 +139,7 @@ async function enviarSolicitud(datos: DatosSolicitudPublica) {
           </span>
           <h1 class="font-display mt-5 text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
             Simula tu crédito con
-            <span class="bg-gradient-to-r from-violet-300 to-sky-300 bg-clip-text text-transparent">
+            <span class="bg-linear-to-r from-violet-300 to-sky-300 bg-clip-text text-transparent">
               {{ prestamista.nombre }}
             </span>
           </h1>
@@ -159,7 +159,7 @@ async function enviarSolicitud(datos: DatosSolicitudPublica) {
           </span>
           <h1 class="font-display mt-5 text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
             Simula tu préstamo y
-            <span class="bg-gradient-to-r from-violet-300 to-sky-300 bg-clip-text text-transparent">
+            <span class="bg-linear-to-r from-violet-300 to-sky-300 bg-clip-text text-transparent">
               solicítalo en línea
             </span>
           </h1>
@@ -195,7 +195,7 @@ async function enviarSolicitud(datos: DatosSolicitudPublica) {
         v-if="prestamistaInvalido && !cargandoPlanes"
         class="mx-auto mt-14 max-w-lg"
       >
-        <div class="rounded-3xl border border-rose-400/25 bg-rose-500/[0.06] p-8 text-center">
+        <div class="rounded-3xl border border-rose-400/25 bg-rose-500/6 p-8 text-center">
           <span class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-300">
             <UIcon
               name="i-lucide-store-off"
@@ -211,7 +211,7 @@ async function enviarSolicitud(datos: DatosSolicitudPublica) {
           </p>
           <button
             type="button"
-            class="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-600/25 transition hover:from-violet-500 hover:to-indigo-400"
+            class="mt-6 inline-flex items-center gap-2 rounded-xl bg-linear-to-r from-violet-600 to-indigo-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-600/25 transition hover:from-violet-500 hover:to-indigo-400"
             @click="verTodosLosPlanes"
           >
             Ver todos los planes

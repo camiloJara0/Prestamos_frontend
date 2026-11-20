@@ -200,7 +200,7 @@ async function confirmarEliminarUsuario() {
 
     <USkeleton
       v-if="loading"
-      class="h-[300px] rounded-lg"
+      class="h-75 rounded-lg"
     />
 
     <UAlert
@@ -248,7 +248,7 @@ async function confirmarEliminarUsuario() {
               color="error"
               variant="ghost"
               size="xs"
-              @click="confirmarEliminar = row.original"
+              @click="() => {confirmarEliminar = row.original}"
             />
           </div>
         </template>
@@ -361,7 +361,7 @@ async function confirmarEliminarUsuario() {
             color="neutral"
             variant="outline"
             :disabled="enviando"
-            @click="modalAbierto = false"
+            @click="() => {modalAbierto = false}"
           />
           <UButton
             label="Guardar"

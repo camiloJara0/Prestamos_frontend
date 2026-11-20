@@ -21,6 +21,7 @@ const errorCampo = ref<Record<string, string>>({})
 const formRef = ref<{ submit: () => void } | null>(null)
 const toast = useToast()
 const busqueda = ref('')
+const importarAbierto = ref(false)
 
 async function inicializar() {
   await fetch()
@@ -137,7 +138,18 @@ const filtroGlobal = (row: Record<string, unknown>, termino: string) => {
       titulo="Gestión de Clientes"
       descripcion="Padrón de clientes con búsqueda por nombre, cédula o teléfono."
       icono="i-lucide-users"
-    />
+    >
+      <template #actions>
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-file-up"
+          @click="importarAbierto = true"
+        >
+          Importar
+        </UButton>
+      </template>
+    </UiPageHeader>
 
     <UCard>
       <div class="flex flex-wrap items-end gap-3">
@@ -223,6 +235,13 @@ const filtroGlobal = (row: Record<string, unknown>, termino: string) => {
         </div>
       </template>
     </UModal>
+
+    <AppImportarModal
+      :open="importarAbierto"
+      entidad="clientes"
+      @update:open="importarAbierto = $event"
+      @importado="recargar"
+    />
 
     <ConfirmDialog
       :open="!!confirmarEliminar"

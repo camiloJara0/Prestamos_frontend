@@ -19,6 +19,7 @@ const busqueda = ref('')
 const fechaDesde = ref('')
 const fechaHasta = ref('')
 const crearAbierto = ref(false)
+const importarAbierto = ref(false)
 
 async function aplicarFiltros() {
   setFiltros({
@@ -122,6 +123,14 @@ const filtroGlobal = (row: Record<string, unknown>, termino: string) => {
     >
       <template #actions>
         <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-file-up"
+          @click="() => { importarAbierto = true }"
+        >
+          Importar
+        </UButton>
+        <UButton
           color="primary"
           icon="i-lucide-plus"
           @click="() => { crearAbierto = true }"
@@ -215,6 +224,13 @@ const filtroGlobal = (row: Record<string, unknown>, termino: string) => {
       :open="crearAbierto"
       @update:open="crearAbierto = $event"
       @creado="despuesDeCrear"
+    />
+
+    <AppImportarModal
+      :open="importarAbierto"
+      entidad="prestamos"
+      @update:open="importarAbierto = $event"
+      @importado="fetch"
     />
   </div>
 </template>

@@ -20,7 +20,16 @@ export default defineNuxtConfig({
   },
   nitro: { preset: 'static' },
   ssr: false,
-
+  app: {
+    head: {
+      link: [
+        {
+          rel: 'manifest',
+          href: '/manifest.webmanifest'
+        }
+      ]
+    }
+  },
   compatibilityDate: '2025-01-15',
   typescript: { strict: true },
   eslint: {
