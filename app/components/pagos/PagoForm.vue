@@ -15,9 +15,18 @@ import MoneyInput from '../ui/MoneyInput.vue'
 import { getDeudaCuota } from '~/services/api/pago'
 import type { ResumenDeudaCuota } from '#shared/types/pago'
 
-const ESTADOS_PAGABLES = ['pendiente', 'vencido', 'parcial']
+const ESTADOS_PAGABLES = ['pendiente', 'vencido', 'parcial', 'prorrogada', 'reestructurada']
 
 const esPagable = (estado: string) => ESTADOS_PAGABLES.includes(estado)
+
+const ETIQUETAS_COMPORTAMIENTO: Record<string, string> = {
+  mantener_parcial: 'cuota parcial',
+  trasladar_capital: 'capital a la siguiente cuota',
+  reamortizar: 'reamortizar restantes',
+  nueva_cuota: 'cuota nueva al final',
+  extender_plazo: 'prórroga de plazo',
+  solo_interes: 'solo registro'
+}
 
 const props = defineProps<{
   prestamoInicial?: PrestamoDetalle | null
@@ -37,6 +46,7 @@ const emit = defineEmits<{
     interes_pagado: number
     mora_pagada: number
     observaciones?: string | null
+    aplicar_prioridad?: boolean
   }]
 }>()
 
@@ -140,7 +150,25 @@ const restantes = computed<AbonosCuota>(() => {
 
 const hayAbonosPrevios = computed(() => abonosPreviosCuota.value.total > 0)
 
+// Política multi-cuota (Etapa 3): con 'fifo' un pago puede exceder la cuota
+// principal y derramar sobre las siguientes; el tope pasa a ser la deuda
+// total del préstamo y el desglose lo calcula el servidor.
+const politicaMulti = computed(() => deudaActiva.value?.politica?.multi_cuota ?? 'manual')
+
+const derramaFifo = computed(() =>
+  politicaMulti.value === 'fifo'
+  && form.valor_pagado != null
+  && form.valor_pagado > restantes.value.total + 0.01
+)
+
+const topePagoTotal = computed(() => {
+  const p = prestamoSeleccionado.value
+  if (!p) return 0
+  return redondear((p.saldo_pendiente ?? 0) + (p.mora_vigente ?? 0))
+})
+
 function aplicarDesgloseRestantes() {
+  desgloseSugerido.value = false
   form.capital_pagado = restantes.value.capital
   form.interes_pagado = restantes.value.interes
   form.mora_pagada = restantes.value.mora
@@ -170,21 +198,27 @@ const validacion = computed(() => {
   if (form.valor_pagado == null || form.capital_pagado == null || form.interes_pagado == null || form.mora_pagada == null) {
     return { valido: false, diferencia: 0, razon: 'Completa todos los campos del desglose' }
   }
-  const resultado = validarCuadrePago({
+  const cuadre = validarCuadrePago({
     valor_pagado: form.valor_pagado,
     capital_pagado: form.capital_pagado,
     interes_pagado: form.interes_pagado,
     mora_pagada: form.mora_pagada
   })
   const cuota = cuotaSeleccionada.value
-  const tope = deudaActiva.value
+  const topeCuota = deudaActiva.value
     ? deudaActiva.value.total_a_pagar
     : topePago(cuota?.valor_cuota ?? 0, cuota?.mora ?? 0, abonosPreviosCuota.value.total)
+  // Con FIFO el tope es la deuda total del préstamo; el servidor reparte.
+  const tope = derramaFifo.value ? topePagoTotal.value : topeCuota
   const excedeTope = form.valor_pagado > tope
+  // En derrama FIFO el desglose se recalcula en el servidor: se omite el cuadre.
+  const cuadreOk = derramaFifo.value ? true : cuadre.valido
   return {
-    valido: resultado.valido && !excedeTope,
-    diferencia: resultado.diferencia,
-    razon: excedeTope ? 'El valor excede el saldo pendiente de la cuota' : undefined
+    valido: cuadreOk && !excedeTope,
+    diferencia: cuadre.diferencia,
+    razon: excedeTope
+      ? (derramaFifo.value ? 'El pago excede la deuda total del préstamo' : 'El valor excede el saldo pendiente de la cuota')
+      : undefined
   }
 })
 
@@ -198,26 +232,45 @@ const valorInput = computed({
 
 const capitalInput = computed({
   get: () => form.capital_pagado != null ? String(form.capital_pagado) : '',
-  set: (v: string) => { form.capital_pagado = v === '' ? null : Number(v) }
+  set: (v: string) => {
+    desgloseSugerido.value = false
+    form.capital_pagado = v === '' ? null : Number(v)
+  }
 })
 
 const interesInput = computed({
   get: () => form.interes_pagado != null ? String(form.interes_pagado) : '',
-  set: (v: string) => { form.interes_pagado = v === '' ? null : Number(v) }
+  set: (v: string) => {
+    desgloseSugerido.value = false
+    form.interes_pagado = v === '' ? null : Number(v)
+  }
 })
 
 const moraInput = computed({
   get: () => form.mora_pagada != null ? String(form.mora_pagada) : '',
-  set: (v: string) => { form.mora_pagada = v === '' ? null : Number(v) }
+  set: (v: string) => {
+    desgloseSugerido.value = false
+    form.mora_pagada = v === '' ? null : Number(v)
+  }
 })
+
+// Desglose sugerido automáticamente con la prioridad de la política: si el
+// usuario no edita el desglose a mano, el servidor debe validar el reparto.
+const desgloseSugerido = ref(false)
 
 function sugerirDesglose() {
   if (!cuotaSeleccionada.value || form.valor_pagado == null) return
+  const d = deudaActiva.value
+  const politica = d?.politica
   const sugerido = sugerirDesglosePago({
     valorPagado: form.valor_pagado,
-    capitalCuota: cuotaSeleccionada.value.capital,
-    interesCuota: cuotaSeleccionada.value.interes
+    capitalCuota: d ? d.capital_pendiente : cuotaSeleccionada.value.capital,
+    interesCuota: d ? d.interes_pendiente : cuotaSeleccionada.value.interes,
+    moraCuota: d ? d.mora_pendiente : (cuotaSeleccionada.value.mora ?? 0),
+    prioridad: politica?.prioridad ?? null,
+    ordenPersonalizado: politica?.orden_personalizado
   })
+  desgloseSugerido.value = politica != null
   form.capital_pagado = sugerido.capital_pagado
   form.interes_pagado = sugerido.interes_pagado
   form.mora_pagada = sugerido.mora_pagada
@@ -278,6 +331,9 @@ function validar() {
 
 function submit() {
   if (!validar()) return
+  // En derrama FIFO el servidor recalcula el desglose completo (multi-cuota):
+  // se envía el valor íntegro como capital para pasar el cuadre base.
+  const fifo = derramaFifo.value
   emit('guardar', {
     prestamo_id: form.prestamo_id,
     cliente_id: prestamoSeleccionado.value?.cliente_id ?? 0,
@@ -285,10 +341,11 @@ function submit() {
     tipo_pago_id: form.tipo_pago_id,
     fecha_pago: form.fecha_pago,
     valor_pagado: Number(form.valor_pagado),
-    capital_pagado: Number(form.capital_pagado),
-    interes_pagado: Number(form.interes_pagado),
-    mora_pagada: Number(form.mora_pagada),
-    observaciones: form.observaciones || undefined
+    capital_pagado: fifo ? Number(form.valor_pagado) : Number(form.capital_pagado),
+    interes_pagado: fifo ? 0 : Number(form.interes_pagado),
+    mora_pagada: fifo ? 0 : Number(form.mora_pagada),
+    observaciones: form.observaciones || undefined,
+    aplicar_prioridad: !fifo && desgloseSugerido.value && !!deudaActiva.value?.politica
   })
 }
 
@@ -417,6 +474,16 @@ watch(() => props.cuotaInicial, (c) => {
             />
             Resumen de deuda — Cuota #{{ deudaActiva.numero_cuota }}
           </h4>
+          <UBadge
+            v-if="deudaActiva.politica"
+            color="primary"
+            variant="subtle"
+            size="xs"
+            icon="i-lucide-scroll-text"
+            :title="`Prioridad: ${deudaActiva.politica.prioridad}`"
+          >
+            Política: {{ ETIQUETAS_COMPORTAMIENTO[deudaActiva.politica.comportamiento] ?? deudaActiva.politica.comportamiento }}
+          </UBadge>
           <span class="text-xs text-gray-500">
             Actualizado {{ formatoFecha(deudaActiva.calculado_en) }}
             <UIcon
@@ -499,6 +566,13 @@ watch(() => props.cuotaInicial, (c) => {
         </div>
 
         <div class="flex flex-wrap gap-2 mb-4">
+          <UAlert
+            v-if="derramaFifo"
+            class="w-full"
+            icon="i-lucide-arrow-right-circle"
+            color="info"
+            :description="`El exceso sobre esta cuota se aplicará a las cuotas siguientes (FIFO). El desglose por cuota lo calcula el servidor; tope total: ${formatoMoneda(topePagoTotal)}.`"
+          />
           <UButton
             label="Pagar solo interés"
             icon="i-lucide-percent"

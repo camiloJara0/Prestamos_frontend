@@ -18,6 +18,10 @@ export type TipoPrestamo = {
   intervalo_dias?: string | null
   aplicacion_interes?: AplicacionInteres
   estado: EstadoTipoPrestamo
+  /** Política de pago parcial del tipo (JSON string; cascada usuario→tipo→global). */
+  politica_pago?: string | null
+  /** Prioridad/base_mora/multi_cuota/sobrante del tipo (JSON string). */
+  configuracion_pago?: string | null
   prestamos?: Prestamo[]
 }
 
@@ -30,4 +34,6 @@ export type TipoPrestamoCreate = {
   intervalo_dias?: number | null
   aplicacion_interes?: AplicacionInteres
   estado?: EstadoTipoPrestamo
+  politica_pago?: string | null
+  configuracion_pago?: string | null
 }

@@ -39,7 +39,13 @@ const form = reactive({
   intervalo_pago: props.tipo?.intervalo_pago ?? 'mensual',
   intervalo_dias: props.tipo?.intervalo_dias ?? null,
   aplicacion_interes: props.tipo?.aplicacion_interes ?? 'por_pago',
-  estado: props.tipo?.estado ?? 'activo'
+  estado: props.tipo?.estado ?? 'activo',
+  // Política de pago del tipo (cascada: usuario → tipo → global).
+  comportamiento: politicaDeTipo()?.comportamiento ?? 'mantener_parcial',
+  prioridad: politicaDeTipo()?.prioridad ?? 'mora_interes_capital',
+  base_mora: politicaDeTipo()?.base_mora ?? 'sobre_cuota',
+  multi_cuota: politicaDeTipo()?.multi_cuota ?? 'manual',
+  nueva_cuota_interes: politicaDeTipo()?.nueva_cuota_interes ?? 'condiciones_originales'
 } as {
   nombre: string
   descripcion: string
@@ -49,7 +55,24 @@ const form = reactive({
   intervalo_dias: number | null
   aplicacion_interes: AplicacionInteres
   estado: EstadoTipoPrestamo
+  comportamiento: string
+  prioridad: string
+  base_mora: string
+  multi_cuota: string
+  nueva_cuota_interes: string
 })
+
+function politicaDeTipo(): Record<string, unknown> | null {
+  if (!props.tipo) return null
+  try {
+    const politica = props.tipo.politica_pago ? JSON.parse(props.tipo.politica_pago) : {}
+    const config = props.tipo.configuracion_pago ? JSON.parse(props.tipo.configuracion_pago) : {}
+    const combinada = { ...politica, ...config }
+    return Object.keys(combinada).length ? combinada : null
+  } catch {
+    return null
+  }
+}
 
 const errores = ref<Record<string, string>>({})
 
@@ -99,13 +122,48 @@ function validar() {
   return true
 }
 
+const OPCIONES_COMPORTAMIENTO = [
+  { label: 'Cuota parcial (sin cambios)', value: 'mantener_parcial' },
+  { label: 'Capital a la siguiente cuota', value: 'trasladar_capital' },
+  { label: 'Reamortizar restantes', value: 'reamortizar' },
+  { label: 'Cuota nueva al final', value: 'nueva_cuota' },
+  { label: 'Prórroga de plazo', value: 'extender_plazo' },
+  { label: 'Solo registrar', value: 'solo_interes' }
+]
+
+const OPCIONES_PRIORIDAD_TIPO = [
+  { label: 'Mora → Interés → Capital', value: 'mora_interes_capital' },
+  { label: 'Interés → Mora → Capital', value: 'interes_mora_capital' },
+  { label: 'Capital → Interés → Mora', value: 'capital_interes' }
+]
+
+const OPCIONES_BASE_MORA_TIPO = [
+  { label: 'Sobre la cuota (histórico)', value: 'sobre_cuota' },
+  { label: 'Sobre el capital pendiente', value: 'sobre_capital' },
+  { label: 'Sin mora', value: 'sin_mora' }
+]
+
 function submit() {
   if (!validar()) return
+  // Política de pago del tipo: solo si el prestamista la personalizó
+  // (los defaults se resuelven por cascada usuario → global).
+  const usaPolitica = form.comportamiento !== 'mantener_parcial'
+    || form.prioridad !== 'mora_interes_capital'
+    || form.base_mora !== 'sobre_cuota'
+    || form.multi_cuota !== 'manual'
+  const politicaPago = ['nueva_cuota', 'extender_plazo'].includes(form.comportamiento) || usaPolitica
+    ? JSON.stringify({ comportamiento: form.comportamiento, nueva_cuota_interes: form.nueva_cuota_interes })
+    : null
+  const configuracionPago = usaPolitica
+    ? JSON.stringify({ prioridad: form.prioridad, base_mora: form.base_mora, multi_cuota: form.multi_cuota })
+    : null
   emit('guardar', {
     ...form,
     interes_mensual: Number(form.interes_mensual),
     max_cuotas: Number(form.max_cuotas),
-    intervalo_dias: form.intervalo_pago === 'personalizado' ? Number(form.intervalo_dias) : null
+    intervalo_dias: form.intervalo_pago === 'personalizado' ? Number(form.intervalo_dias) : null,
+    politica_pago: politicaPago,
+    configuracion_pago: configuracionPago
   })
 }
 
@@ -208,5 +266,76 @@ defineExpose({ submit, validar })
         class="w-full"
       />
     </UFormField>
+
+    <!-- Política de pago del tipo (cascada: usuario → tipo → global) -->
+    <div class="sm:col-span-2 rounded-xl border border-primary-500/20 bg-primary-500/5 p-4 space-y-3">
+      <div>
+        <h4 class="font-semibold text-sm flex items-center gap-2">
+          <UIcon
+            name="i-lucide-hand-coins"
+            class="w-4 h-4 text-primary"
+          />
+          Política de pago de este tipo
+        </h4>
+        <p class="text-xs text-gray-500">
+          Aplica a los préstamos creados con este tipo cuando no tengas una política personalizada en tu configuración.
+        </p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <UFormField label="Al pagar solo el interés">
+          <USelect
+            v-model="form.comportamiento"
+            :items="OPCIONES_COMPORTAMIENTO"
+            option-value="value"
+            option-label="label"
+            class="w-full"
+          />
+        </UFormField>
+        <UFormField label="Prioridad del pago">
+          <USelect
+            v-model="form.prioridad"
+            :items="OPCIONES_PRIORIDAD_TIPO"
+            option-value="value"
+            option-label="label"
+            class="w-full"
+          />
+        </UFormField>
+        <UFormField label="Generación de mora">
+          <USelect
+            v-model="form.base_mora"
+            :items="OPCIONES_BASE_MORA_TIPO"
+            option-value="value"
+            option-label="label"
+            class="w-full"
+          />
+        </UFormField>
+        <UFormField label="Pago multi-cuota">
+          <USelect
+            v-model="form.multi_cuota"
+            :items="[{ label: 'Una cuota por pago (manual)', value: 'manual' }, { label: 'Derramar a las siguientes (FIFO)', value: 'fifo' }]"
+            option-value="value"
+            option-label="label"
+            class="w-full"
+          />
+        </UFormField>
+        <UFormField
+          v-if="form.comportamiento === 'nueva_cuota'"
+          label="Interés de la cuota nueva"
+        >
+          <USelect
+            v-model="form.nueva_cuota_interes"
+            :items="[
+              { label: 'Solo capital', value: 'solo_capital' },
+              { label: 'Capital + interés regular', value: 'capital_interes' },
+              { label: 'Interés recalculado', value: 'interes_recalculado' },
+              { label: 'Condiciones originales', value: 'condiciones_originales' }
+            ]"
+            option-value="value"
+            option-label="label"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+    </div>
   </form>
 </template>

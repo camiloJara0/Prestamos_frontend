@@ -40,15 +40,15 @@ export function calcularPrestamo(params: {
   capital_prestado: number
   porcentaje_interes: number
   numero_cuotas: number
-  aplicacion: string
-  dias_entre_cuotas: number
+  aplicacion: string | null | undefined
+  dias_entre_cuotas: number | null
 }): CalculoPrestamo {
   const { capital_prestado, porcentaje_interes, numero_cuotas, aplicacion, dias_entre_cuotas } = params
   let interes_total = 0
-  if(aplicacion === 'mensual'){
-      let meses = Math.max(1, Math.round(numero_cuotas * dias_entre_cuotas / 30))
-      console.log(meses)
-      interes_total = Math.round(capital_prestado * (porcentaje_interes / 100) * meses)
+  if (aplicacion === 'mensual') {
+    const meses = Math.max(1, Math.round(numero_cuotas * dias_entre_cuotas / 30))
+    console.log(meses)
+    interes_total = Math.round(capital_prestado * (porcentaje_interes / 100) * meses)
   } else {
     interes_total = redondear(capital_prestado * (porcentaje_interes / 100) * numero_cuotas)
   }
@@ -124,15 +124,76 @@ export function restantesCuota(
   }
 }
 
+export type PrioridadPagoCalculo
+  = | 'mora_interes_capital'
+    | 'interes_mora_capital'
+    | 'capital_interes'
+    | 'personalizada'
+
+const COMPONENTES_PAGO = ['mora', 'interes', 'capital'] as const
+
+/**
+ * Orden de prioridad para repartir un pago según la política configurada.
+ * Devuelve null cuando no hay prioridad configurada (reparto histórico).
+ */
+export function ordenPrioridadPago(
+  prioridad?: PrioridadPagoCalculo | null,
+  ordenPersonalizado?: string[]
+): string[] | null {
+  if (prioridad === 'interes_mora_capital') return ['interes', 'mora', 'capital']
+  if (prioridad === 'capital_interes') return ['capital', 'interes', 'mora']
+  if (prioridad === 'personalizada') {
+    const orden = (ordenPersonalizado ?? []).filter(c =>
+      (COMPONENTES_PAGO as readonly string[]).includes(c)
+    )
+    return orden.length === COMPONENTES_PAGO.length ? orden : null
+  }
+  if (prioridad === 'mora_interes_capital') return ['mora', 'interes', 'capital']
+  return null
+}
+
 export function sugerirDesglosePago(params: {
   valorPagado: number
   capitalCuota: number
   interesCuota: number
+  moraCuota?: number
+  prioridad?: PrioridadPagoCalculo | null
+  ordenPersonalizado?: string[]
 }): DesglosePago {
-  const { valorPagado, capitalCuota, interesCuota } = params
-  const capital = redondear(Math.min(capitalCuota, valorPagado))
-  const restante = redondear(valorPagado - capital)
-  const interes = redondear(Math.min(interesCuota, restante))
-  const mora = redondear(restante - interes)
-  return { capital_pagado: capital, interes_pagado: interes, mora_pagada: mora, valor_pagado: redondear(valorPagado) }
+  const { valorPagado, capitalCuota, interesCuota, moraCuota = 0, prioridad, ordenPersonalizado } = params
+  const orden = ordenPrioridadPago(prioridad, ordenPersonalizado)
+  if (!orden) {
+    // Reparto histórico: capital primero, luego interés, luego mora.
+    const capital = redondear(Math.min(capitalCuota, valorPagado))
+    const restante = redondear(valorPagado - capital)
+    const interes = redondear(Math.min(interesCuota, restante))
+    const mora = redondear(restante - interes)
+    return { capital_pagado: capital, interes_pagado: interes, mora_pagada: mora, valor_pagado: redondear(valorPagado) }
+  }
+  // Política de pago parcial: cubre componentes en el orden configurado;
+  // el exceso (si lo hay) va al último componente.
+  const pendientes: Record<string, number> = {
+    mora: Math.max(redondear(moraCuota), 0),
+    interes: Math.max(redondear(interesCuota), 0),
+    capital: Math.max(redondear(capitalCuota), 0)
+  }
+  const salida: DesglosePago = { capital_pagado: 0, interes_pagado: 0, mora_pagada: 0, valor_pagado: redondear(valorPagado) }
+  const clave: Record<string, 'capital_pagado' | 'interes_pagado' | 'mora_pagada'> = {
+    capital: 'capital_pagado',
+    interes: 'interes_pagado',
+    mora: 'mora_pagada'
+  }
+  let resto = redondear(valorPagado)
+  for (const componente of orden) {
+    const tomar = redondear(Math.min(resto, pendientes[componente]))
+    if (tomar > 0) {
+      salida[clave[componente]] = redondear(salida[clave[componente]] + tomar)
+      resto = redondear(resto - tomar)
+    }
+  }
+  if (resto > 0.009) {
+    const ultimo = clave[orden[orden.length - 1]]
+    salida[ultimo] = redondear(salida[ultimo] + resto)
+  }
+  return salida
 }

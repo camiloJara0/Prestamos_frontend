@@ -1,4 +1,12 @@
-export type EstadoCuota = 'pendiente' | 'pagado' | 'vencido' | 'parcial'
+export type EstadoCuota
+  = | 'pendiente'
+    | 'pagado'
+    | 'vencido'
+    | 'parcial'
+    | 'prorrogada'
+    | 'trasladada'
+    | 'reestructurada'
+    | 'refinanciada'
 
 export type PrestamoCuota = {
   id: number

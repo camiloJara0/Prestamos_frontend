@@ -168,4 +168,53 @@ describe('sugerirDesglosePago', () => {
     const desglose = sugerirDesglosePago({ valorPagado: 400, capitalCuota: 300, interesCuota: 50 })
     expect(desglose.mora_pagada).toBe(50)
   })
+
+  it('sin prioridad mantiene el reparto histórico capital primero', () => {
+    const desglose = sugerirDesglosePago({ valorPagado: 150, capitalCuota: 300, interesCuota: 200, moraCuota: 100 })
+    expect(desglose).toEqual({ capital_pagado: 150, interes_pagado: 0, mora_pagada: 0, valor_pagado: 150 })
+  })
+})
+
+describe('sugerirDesglosePago con prioridad (política de pago parcial)', () => {
+  const base = { capitalCuota: 300, interesCuota: 200, moraCuota: 100 }
+
+  it('prioridad mora_interes_capital cubre mora primero', () => {
+    const desglose = sugerirDesglosePago({ valorPagado: 150, ...base, prioridad: 'mora_interes_capital' })
+    expect(desglose).toEqual({ capital_pagado: 0, interes_pagado: 50, mora_pagada: 100, valor_pagado: 150 })
+  })
+
+  it('prioridad capital_interes cubre capital primero', () => {
+    const desglose = sugerirDesglosePago({ valorPagado: 350, ...base, prioridad: 'capital_interes' })
+    expect(desglose).toEqual({ capital_pagado: 300, interes_pagado: 50, mora_pagada: 0, valor_pagado: 350 })
+  })
+
+  it('prioridad interes_mora_capital cubre interés primero', () => {
+    const desglose = sugerirDesglosePago({ valorPagado: 250, ...base, prioridad: 'interes_mora_capital' })
+    expect(desglose).toEqual({ capital_pagado: 0, interes_pagado: 200, mora_pagada: 50, valor_pagado: 250 })
+  })
+
+  it('prioridad personalizada usa el orden configurado', () => {
+    const desglose = sugerirDesglosePago({
+      valorPagado: 300,
+      ...base,
+      prioridad: 'personalizada',
+      ordenPersonalizado: ['interes', 'capital', 'mora']
+    })
+    expect(desglose).toEqual({ capital_pagado: 100, interes_pagado: 200, mora_pagada: 0, valor_pagado: 300 })
+  })
+
+  it('el exceso va al último componente del orden', () => {
+    const desglose = sugerirDesglosePago({ valorPagado: 650, ...base, prioridad: 'mora_interes_capital' })
+    expect(desglose).toEqual({ capital_pagado: 350, interes_pagado: 200, mora_pagada: 100, valor_pagado: 650 })
+  })
+
+  it('personalizada incompleta cae al reparto histórico', () => {
+    const desglose = sugerirDesglosePago({
+      valorPagado: 150,
+      ...base,
+      prioridad: 'personalizada',
+      ordenPersonalizado: ['capital']
+    })
+    expect(desglose).toEqual({ capital_pagado: 150, interes_pagado: 0, mora_pagada: 0, valor_pagado: 150 })
+  })
 })

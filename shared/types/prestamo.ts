@@ -1,7 +1,7 @@
 import type { Cliente } from './clientes'
 import type { PrestamoCuota } from './prestamo_cuota'
 import type { TipoPrestamo } from './tipo_prestamo'
-import type { Pago } from './pago'
+import type { Pago, PoliticaPagoInteres } from './pago'
 
 export type EstadoPrestamo = 'activo' | 'pagado' | 'perdido' | 'renovado'
 
@@ -19,6 +19,8 @@ export type Prestamo = {
   saldo_pendiente: number
   estado: EstadoPrestamo
   observaciones?: string | null
+  /** Snapshot de políticas congelado al desembolso (JSON por dominio). */
+  politica_json?: string | null
 }
 
 export type PrestamoDetalle = Prestamo & {
@@ -38,6 +40,8 @@ export type PrestamoCreate = {
   porcentaje_interes: number
   numero_cuotas: number
   observaciones?: string | null
+  /** Excepciones de política para este préstamo (se congelan al desembolsar). */
+  politica_especifica?: { pagos?: Partial<PoliticaPagoInteres> } | null
 }
 
 export type RenovacionCreate = {

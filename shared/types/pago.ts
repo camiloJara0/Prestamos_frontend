@@ -1,5 +1,31 @@
 import type { PrestamoCuota } from './prestamo_cuota'
 
+/** Comportamiento ante un pago que cubre solo el interés de la cuota. */
+export type ComportamientoPolitica
+  = | 'mantener_parcial'
+    | 'trasladar_capital'
+    | 'reamortizar'
+    | 'nueva_cuota'
+    | 'extender_plazo'
+    | 'solo_interes'
+
+/** Orden de aplicación del pago entre mora/interés/capital. */
+export type PrioridadPago
+  = | 'mora_interes_capital'
+    | 'interes_mora_capital'
+    | 'capital_interes'
+    | 'personalizada'
+
+/** Política configurable de pago parcial de intereses (JSON en configuración). */
+export type PoliticaPagoInteres = {
+  comportamiento: ComportamientoPolitica
+  prioridad: PrioridadPago
+  base_mora: 'sobre_cuota' | 'sobre_capital' | 'sin_mora'
+  extension_periodos: number
+  nueva_cuota_interes: 'solo_capital' | 'capital_interes' | 'interes_recalculado' | 'condiciones_originales'
+  orden_personalizado?: string[]
+}
+
 export type Pago = {
   id: number
   prestamo_id: number
@@ -43,6 +69,17 @@ export type PagoCreate = {
   interes_pagado: number
   mora_pagada: number
   observaciones?: string | null
+  /** El servidor recalcula el desglose según la prioridad de la política. */
+  aplicar_prioridad?: boolean
+}
+
+/** Abono extraordinario (Etapa 3): efecto según la política del préstamo. */
+export type AbonoCreate = {
+  prestamo_id: number
+  valor: number
+  tipo_pago_id?: number | null
+  fecha_pago?: string | null
+  observaciones?: string | null
 }
 
 export type DesgloseCuota = Pick<
@@ -83,6 +120,14 @@ export type ResumenDeudaCuota = {
     tasa_diaria_pct: number
     valor_fijo: number
     dias_gracia: number
+  }
+  /** Política efectiva del préstamo (snapshot al desembolso). */
+  politica?: PoliticaPagoInteres | null
+  /** Desglose sugerido para un valor concreto (endpoint con `valor`). */
+  desglose_sugerido?: {
+    capital_pagado: number
+    interes_pagado: number
+    mora_pagada: number
   }
   calculado_en: string
 }

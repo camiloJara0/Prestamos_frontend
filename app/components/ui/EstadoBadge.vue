@@ -14,13 +14,22 @@ const MAP: Record<Entidad, Record<string, { color: ColorBadge, label?: string }>
     activo: { color: 'info' },
     pagado: { color: 'success' },
     perdido: { color: 'error' },
-    renovado: { color: 'neutral' }
+    renovado: { color: 'neutral' },
+    refinanciado: { color: 'neutral', label: 'refinanciado' },
+    en_cobranza: { color: 'warning', label: 'en cobranza' },
+    juridico: { color: 'error', label: 'jurídico' },
+    demanda: { color: 'error', label: 'en demanda' },
+    castigado: { color: 'error', label: 'castigado' }
   },
   cuota: {
     pendiente: { color: 'neutral' },
     pagado: { color: 'success' },
     vencido: { color: 'error' },
-    parcial: { color: 'warning' }
+    parcial: { color: 'warning', label: 'parcialmente pagada' },
+    prorrogada: { color: 'info', label: 'prorrogada' },
+    trasladada: { color: 'success', label: 'trasladada' },
+    reestructurada: { color: 'info' },
+    refinanciada: { color: 'neutral' }
   },
   cliente: {
     activo: { color: 'success' },

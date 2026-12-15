@@ -10,6 +10,7 @@ import RenovarModal from '~/components/prestamos/RenovarModal.vue'
 import MarcarPerdidoModal from '~/components/prestamos/MarcarPerdidoModal.vue'
 import AjustarCapitalModal from '~/components/prestamos/AjustarCapitalModal.vue'
 import ReestructurarModal from '~/components/prestamos/ReestructurarModal.vue'
+import AbonoModal from '~/components/prestamos/AbonoModal.vue'
 import { enviarWhatsappCliente } from '~/services/api/whatsapp'
 
 definePageMeta({
@@ -31,6 +32,7 @@ const perdidoAbierto = ref(false)
 const pagoAbierto = ref(false)
 const ajustarAbierto = ref(false)
 const reestructurarAbierto = ref(false)
+const abonoAbierto = ref(false)
 const pagoOnlineAbierto = ref(false)
 const cuotaSeleccionada = ref<PrestamoCuota | null>(null)
 
@@ -206,7 +208,20 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             icon="i-lucide-credit-card"
             @click="abrirPagoGeneral"
           >
-            <p class="md:block hidden">Registrar pago</p>
+            <p class="md:block hidden">
+              Registrar pago
+            </p>
+          </UButton>
+          <UButton
+            color="primary"
+            variant="outline"
+            icon="i-lucide-hand-coins"
+            :title="'Abono extraordinario (reduce el plazo)'"
+            @click="() => { abonoAbierto = true }"
+          >
+            <p class="md:block hidden">
+              Abono
+            </p>
           </UButton>
           <UButton
             color="success"
@@ -216,7 +231,9 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             :title="waTelefonoOk ? 'Enviar mensaje al cliente' : 'El cliente no tiene teléfono registrado'"
             @click="abrirWa"
           >
-            <p class="md:block hidden">WhatsApp</p>
+            <p class="md:block hidden">
+              WhatsApp
+            </p>
           </UButton>
           <UButton
             color="primary"
@@ -232,7 +249,9 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             icon="i-lucide-flag"
             @click="() => { perdidoAbierto = true }"
           >
-            <p class="md:block hidden">Perdido</p>
+            <p class="md:block hidden">
+              Perdido
+            </p>
           </UButton>
           <UButton
             v-if="auth.esGestion"
@@ -241,7 +260,9 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             icon="i-lucide-coins"
             @click="() => { ajustarAbierto = true }"
           >
-            <p class="md:block hidden">Ajustar capital</p>
+            <p class="md:block hidden">
+              Ajustar capital
+            </p>
           </UButton>
           <UButton
             v-if="auth.esGestion"
@@ -356,11 +377,15 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
     </UModal>
 
     <PrestamoPagoModal
-      :open="pagoAbierto"
+      v-model:open="pagoAbierto"
       :prestamo="prestamo"
       :cuota="cuotaSeleccionada"
-      @update:open="pagoAbierto = $event"
       @pagado="despuesDePago"
+    />
+    <AbonoModal
+      v-model:open="abonoAbierto"
+      :prestamo="prestamo"
+      @abonado="despuesDePago"
     />
 
     <PrestamoPagoOnlineModal

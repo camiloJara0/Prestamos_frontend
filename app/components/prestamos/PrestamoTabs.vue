@@ -28,6 +28,31 @@ const { fetch: fetchTiposPago } = useTiposPago()
 const tabActiva = ref('cuotas')
 const procesando = ref(false)
 
+// Política congelada al desembolsar (T2.2): chip visible en el detalle.
+const ETIQUETAS_COMPORAMIENTO_DETALLE: Record<string, string> = {
+  mantener_parcial: 'cuota parcial',
+  trasladar_capital: 'capital a la siguiente cuota',
+  reamortizar: 'reamortizar restantes',
+  nueva_cuota: 'cuota nueva al final',
+  extender_plazo: 'prórroga de plazo',
+  solo_interes: 'solo registro'
+}
+
+const politicaCongelada = computed<string | null>(() => {
+  const raw = (props.prestamo as { politica_json?: string | null }).politica_json
+    ?? (props.prestamo as { politica_pago?: string | null }).politica_pago
+  if (!raw) return null
+  try {
+    const datos = JSON.parse(raw)
+    const pagos = datos.pagos && typeof datos.pagos === 'object' ? datos.pagos : datos
+    const comportamiento = ETIQUETAS_COMPORAMIENTO_DETALLE[pagos.comportamiento]
+    if (!comportamiento) return null
+    return `Pago parcial: ${comportamiento} · prioridad ${pagos.prioridad ?? 'mora→interés→capital'}`
+  } catch {
+    return null
+  }
+})
+
 async function inicializar() {
   await Promise.all([
     fetchByPrestamo(props.prestamo.id),
@@ -38,7 +63,7 @@ inicializar()
 
 const cuotas = computed(() => props.prestamo.cuotas ?? [])
 const pagos = computed(() => props.prestamo.pagos ?? [])
-const ESTADOS_PAGABLES = ['pendiente', 'vencido', 'parcial']
+const ESTADOS_PAGABLES = ['pendiente', 'vencido', 'parcial', 'prorrogada', 'reestructurada']
 const cuotasPendientes = computed(() => cuotas.value.filter(c => ESTADOS_PAGABLES.includes(c.estado)))
 const esPagable = (estado: unknown) => ESTADOS_PAGABLES.includes(String(estado))
 
@@ -85,7 +110,7 @@ const columnsCuotas = [
         }
       }
     })
-  },
+  }
   // {
   //   header: 'En línea',
   //   component: UButton,
@@ -175,6 +200,22 @@ watch(tabActiva, (tab) => {
     ]"
   >
     <template #cuotas>
+      <div
+        v-if="politicaCongelada"
+        class="mb-3"
+      >
+        <UBadge
+          color="primary"
+          variant="subtle"
+          size="sm"
+          icon="i-lucide-scroll-text"
+        >
+          {{ politicaCongelada }}
+        </UBadge>
+        <p class="text-[11px] text-gray-400 mt-1">
+          Congelada al desembolsar: los cambios de configuración no afectan este préstamo.
+        </p>
+      </div>
       <DataTable
         titulo="Cuotas del préstamo"
         :data="cuotas as unknown as Record<string, unknown>[]"

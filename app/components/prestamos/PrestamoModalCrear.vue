@@ -44,6 +44,7 @@ async function guardar(data: PrestamoCreate) {
   enviando.value = true
   try {
     const prestamo = await crear(data)
+    if (!prestamo) throw new Error('No se pudo crear el préstamo')
     generarEventosAgenda(prestamo.id).catch(() => {})
     toast.add({ title: 'Préstamo creado correctamente', color: 'success' })
     await fetchCapital()
@@ -80,7 +81,6 @@ async function guardar(data: PrestamoCreate) {
             </span>
           </span>
         </div>
-
         <PrestamoForm
           ref="formRef"
           :clientes="clientes"
