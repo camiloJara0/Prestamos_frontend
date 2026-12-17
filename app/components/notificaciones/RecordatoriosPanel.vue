@@ -25,6 +25,7 @@ const OPCIONES_DIAS = [
 
 const tipo = ref<TipoRecordatorio>('proximos')
 const dias = ref(3)
+const forzar = ref(false)
 const plantillas = ref<Plantilla[]>([])
 const plantillaId = ref<number>()
 const destinatarios = ref<DestinatariosOut | null>(null)
@@ -120,7 +121,12 @@ async function enviar() {
   if (!plantillaId.value) return
   enviando.value = true
   try {
-    const r = await enviarRecordatorio({ tipo: tipo.value, dias: dias.value, plantilla_id: plantillaId.value })
+    const r = await enviarRecordatorio({
+      tipo: tipo.value,
+      dias: dias.value,
+      plantilla_id: plantillaId.value,
+      forzar: forzar.value
+    })
     toast.add({
       title: 'Envío de recordatorios finalizado',
       description: `${r.enviados} enviados · ${r.omitidos} omitidos · ${r.fallidos} fallidos`,
@@ -207,6 +213,12 @@ cargarDestinatarios()
               class="w-full"
             />
           </UFormField>
+          <UFormField
+            label="Forzar reenvío (pruebas)"
+            help="Ignora la deduplicación diaria"
+          >
+            <USwitch v-model="forzar" />
+          </UFormField>
           <UButton
             color="neutral"
             variant="outline"
@@ -221,7 +233,7 @@ cargarDestinatarios()
             color="primary"
             icon="i-lucide-send"
             :disabled="!plantillaId || !hayDestinatarios"
-            @click="() => {confirmandoEnvio = true}"
+            @click="() => { confirmandoEnvio = true }"
           >
             Enviar a {{ destinatarios?.total ?? 0 }} destinatarios
           </UButton>
@@ -305,7 +317,7 @@ cargarDestinatarios()
     <ConfirmDialog
       :open="confirmandoEnvio"
       titulo="Enviar recordatorios"
-      :mensaje="`Se enviará la plantilla seleccionada a ${destinatarios?.total ?? 0} destinatarios (${etiquetaTipo}). ¿Continuar?`"
+      :mensaje="`Se enviará la plantilla seleccionada a ${destinatarios?.total ?? 0} destinatarios (${etiquetaTipo})${forzar ? '. Se ignorará la deduplicación diaria (reenvío forzado)' : ''}. ¿Continuar?`"
       confirmar-texto="Enviar"
       :loading="enviando"
       @update:open="(v: boolean) => !v && (confirmandoEnvio = false)"

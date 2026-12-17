@@ -34,6 +34,7 @@ export interface RecordatorioEnvioIn {
   tipo: TipoRecordatorio
   dias: number
   plantilla_id: number
+  forzar?: boolean
 }
 
 export interface RecordatorioEnvioOut {
