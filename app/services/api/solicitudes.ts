@@ -16,7 +16,7 @@ export type FiltrosSolicitudes = PaginacionParams & {
 }
 
 export const getSolicitudes = async (params: FiltrosSolicitudes = {}) => {
-  return useApi().apiGet<RespuestaPaginada<Solicitud>>('/solicitudes', { query: { ...params } })
+  return useApi().apiGet<RespuestaPaginada<Solicitud>>('/solicitudes/', { query: { ...params } })
 }
 
 export const getSolicitudById = async (id: number) => {
@@ -24,7 +24,7 @@ export const getSolicitudById = async (id: number) => {
 }
 
 export const createSolicitud = async (data: SolicitudCreate) => {
-  return useApi().apiPost<SolicitudDetalle>('/solicitudes', data)
+  return useApi().apiPost<SolicitudDetalle>('/solicitudes/', data)
 }
 
 export const decidirSolicitud = async (id: number, data: DecisionCreate) => {

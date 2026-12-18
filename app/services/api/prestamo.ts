@@ -11,7 +11,7 @@ export const getPrestamoById = async (id: number) => {
 }
 
 export const createPrestamo = async (data: PrestamoCreate) => {
-  return useApi().apiPost<Prestamo>('/prestamos', data)
+  return useApi().apiPost<Prestamo>('/prestamos/', data)
 }
 
 export const renovarPrestamo = async (id: number, data: RenovacionCreate) => {

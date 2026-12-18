@@ -17,7 +17,7 @@ export interface UsuarioUpdate {
 }
 
 export const getUsuarios = async (page = 1, limit = 10) => {
-  return useApi().apiGet<RespuestaPaginada<Usuario>>('/usuarios', { query: { page, limit } })
+  return useApi().apiGet<RespuestaPaginada<Usuario>>('/usuarios/', { query: { page, limit } })
 }
 
 export const getUsuarioById = async (id: number) => {
@@ -25,7 +25,7 @@ export const getUsuarioById = async (id: number) => {
 }
 
 export const createUsuario = async (data: UsuarioCreate) => {
-  return useApi().apiPost<Usuario>('/usuarios', data)
+  return useApi().apiPost<Usuario>('/usuarios/', data)
 }
 
 export const updateUsuario = async (id: number, data: UsuarioUpdate) => {

@@ -12,11 +12,11 @@ import type {
 } from '#shared/types/plantilla'
 
 export const getPlantillas = async (canal?: CanalMensaje | '') => {
-  return useApi().apiGet<Plantilla[]>('/plantillas', { query: canal ? { canal } : {} })
+  return useApi().apiGet<Plantilla[]>('/plantillas/', { query: canal ? { canal } : {} })
 }
 
 export const createPlantilla = async (data: PlantillaCreate) => {
-  return useApi().apiPost<Plantilla>('/plantillas', data)
+  return useApi().apiPost<Plantilla>('/plantillas/', data)
 }
 
 export const updatePlantilla = async (id: number, data: PlantillaUpdate) => {

@@ -2,7 +2,7 @@ import type { Pago, PagoCreate, FiltrosHistorialPagos, ResumenDeudaCuota, AbonoC
 import type { RespuestaPaginada } from '#shared/types/paginacion'
 
 export const getPagos = async (params: FiltrosHistorialPagos = {}) => {
-  return useApi().apiGet<RespuestaPaginada<Pago>>('/pagos', { query: { ...params } })
+  return useApi().apiGet<RespuestaPaginada<Pago>>('/pagos/', { query: { ...params } })
 }
 
 /** Deuda al día de la cuota: capital, interés, mora en vivo y total a pagar. */
@@ -11,7 +11,7 @@ export const getDeudaCuota = async (cuotaId: number) => {
 }
 
 export const createPago = async (data: PagoCreate) => {
-  return useApi().apiPost<Pago>('/pagos', data)
+  return useApi().apiPost<Pago>('/pagos/', data)
 }
 
 /** Abono extraordinario (amortiza desde la última cuota hacia atrás). */

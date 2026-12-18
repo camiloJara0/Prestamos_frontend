@@ -6,7 +6,7 @@ export type FiltrosClientes = PaginacionParams & {
 }
 
 export const getClientes = async (params: FiltrosClientes = {}) => {
-  return useApi().apiGet<RespuestaPaginada<Cliente>>('/clientes', { query: { ...params } })
+  return useApi().apiGet<RespuestaPaginada<Cliente>>('/clientes/', { query: { ...params } })
 }
 
 export const getClienteById = async (id: number) => {
@@ -14,7 +14,7 @@ export const getClienteById = async (id: number) => {
 }
 
 export const createCliente = async (data: ClienteCreate) => {
-  return useApi().apiPost<Cliente>('/clientes', data)
+  return useApi().apiPost<Cliente>('/clientes/', data)
 }
 
 export const updateCliente = async (id: number, data: ClienteCreate) => {

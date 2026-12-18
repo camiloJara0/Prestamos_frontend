@@ -3,11 +3,11 @@ import type { MovimientoCapital, MovimientoCapitalCreate, ResumenCaja, Respuesta
 import type { RespuestaPaginada } from '#shared/types/paginacion'
 
 export const getCapital = async () => {
-  return useApi().apiGet<Capital>('/capital')
+  return useApi().apiGet<Capital>('/capital/')
 }
 
 export const registrarMovimiento = async (data: MovimientoCapitalCreate) => {
-  return useApi().apiPost<RespuestaMovimientoCapital>('/capital', data)
+  return useApi().apiPost<RespuestaMovimientoCapital>('/capital/', data)
 }
 
 export const getMovimientosCapital = async (page = 1, limit = 50, filtros: { desde?: string, hasta?: string, tipo?: string } = {}) => {

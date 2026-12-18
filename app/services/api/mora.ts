@@ -2,7 +2,7 @@ import type { Mora, MoraCreateUpdate, RespuestaProcesarMoras } from '#shared/typ
 import type { PaginacionParams, RespuestaPaginada } from '#shared/types/paginacion'
 
 export const getMoras = async (params: PaginacionParams = {}) => {
-  return useApi().apiGet<RespuestaPaginada<Mora>>('/mora', { query: { ...params } })
+  return useApi().apiGet<RespuestaPaginada<Mora>>('/mora/', { query: { ...params } })
 }
 
 export const getMorasByPrestamo = async (prestamoId: number) => {
