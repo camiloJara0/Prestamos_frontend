@@ -2,6 +2,7 @@
 import { useReportes } from '~/composables/domain/useReportes'
 import { getTiposPago } from '~/services/api/tipo'
 import type { ReporteTipo } from '#shared/types/reporte'
+import EmptyState from '~/components/ui/EmptyState.vue'
 
 definePageMeta({
   middleware: 'auth'

@@ -215,6 +215,16 @@ async function enviarWa() {
             :title="tieneTelefono ? 'Enviar mensaje al cliente' : 'El cliente no tiene teléfono registrado'"
             @click="() => { cuerpoWa = ''; modalWa = true }"
           />
+          <UButton
+            label="Conversación"
+            icon="i-lucide-messages-square"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            :to="`/notificaciones?tab=conversaciones&cliente=${cliente.id}`"
+            :disabled="!tieneTelefono"
+            :title="tieneTelefono ? 'Abrir conversación de WhatsApp' : 'El cliente no tiene teléfono registrado'"
+          />
         </div>
       </div>
 

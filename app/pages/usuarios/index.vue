@@ -4,6 +4,7 @@ import type { Usuario } from '#shared/types/usuario'
 import { getUsuarios, createUsuario, updateUsuario, deleteUsuario } from '~/services/api/usuarios'
 import type { RespuestaPaginada } from '#shared/types/paginacion'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
+import EmptyState from '~/components/ui/EmptyState.vue'
 
 definePageMeta({
   middleware: 'admin'

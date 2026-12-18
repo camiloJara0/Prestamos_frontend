@@ -1,4 +1,10 @@
 import type { GrupoVariables } from '#shared/types/plantilla'
+import type {
+  ConversacionDetalle,
+  ConversacionResumen,
+  EnvioPlantillaRespuesta,
+  PlantillaMeta
+} from '#shared/types/whatsapp'
 
 export interface CredencialesEstado {
   configurado: boolean
@@ -86,3 +92,53 @@ export const getEnviosWhatsapp = (params: { page?: number, limit?: number, canal
 
 export const getVariablesWhatsapp = () =>
   useApi().apiGet<GrupoVariables[]>('/whatsapp/variables')
+
+/** Hilos de WhatsApp agrupados por (usuario_id, teléfono), más recientes primero. */
+export const getConversaciones = (params: { limit?: number } = {}) =>
+  useApi().apiGet<ConversacionResumen[]>('/whatsapp/conversaciones', { query: { ...params } })
+
+export const getNoLeidosWhatsapp = () =>
+  useApi().apiGet<{ no_leidos: number }>('/whatsapp/no-leidos')
+
+/** Mensajes entrantes y salientes de un hilo (orden cronológico). */
+export const getConversacion = (
+  telefono: string,
+  params: { limit?: number, usuario_id?: number, sin_usuario?: boolean } = {}
+) =>
+  useApi().apiGet<ConversacionDetalle>(
+    `/whatsapp/conversaciones/${encodeURIComponent(telefono)}`,
+    { query: { ...params } }
+  )
+
+/** Hilo de WhatsApp del cliente (o hilo vacío si aún no hay historial). */
+export const getConversacionPorCliente = (
+  clienteId: number,
+  params: { limit?: number } = {}
+) =>
+  useApi().apiGet<ConversacionDetalle>(
+    `/whatsapp/conversaciones/por-cliente/${clienteId}`,
+    { query: { ...params } }
+  )
+
+export const marcarConversacionLeida = (
+  telefono: string,
+  params: { usuario_id?: number, sin_usuario?: boolean } = {}
+) =>
+  useApi().apiPost<{ telefono: string, usuario_id: number | null, actualizados: number }>(
+    `/whatsapp/conversaciones/${encodeURIComponent(telefono)}/leer`,
+    undefined,
+    { query: { ...params } }
+  )
+
+/** Plantillas oficiales sincronizadas desde Meta (filtrar APPROVED en UI). */
+export const getPlantillasMeta = () =>
+  useApi().apiGet<PlantillaMeta[]>('/whatsapp/plantillas')
+
+export const enviarPlantillaMeta = (
+  metaTemplateId: string,
+  data: { cliente_id: number, cuota_id?: number | null, parametros?: string[] | null, forzar?: boolean }
+) =>
+  useApi().apiPost<EnvioPlantillaRespuesta>(
+    `/whatsapp/plantillas/${encodeURIComponent(metaTemplateId)}/enviar`,
+    data
+  )

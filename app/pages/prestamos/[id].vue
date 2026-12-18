@@ -198,6 +198,17 @@ async function confirmarReestructurar(data: { numero_cuotas: number, porcentaje_
             entidad="prestamo"
             :estado="prestamo.estado"
           />
+          <UButton
+            v-if="prestamo.cliente?.id"
+            label="Conversación"
+            icon="i-lucide-messages-square"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            :to="`/notificaciones?tab=conversaciones&cliente=${prestamo.cliente.id}`"
+            :disabled="!waTelefonoOk"
+            :title="waTelefonoOk ? 'Abrir conversación de WhatsApp' : 'El cliente no tiene teléfono registrado'"
+          />
         </div>
         <div
           v-if="esActivo"

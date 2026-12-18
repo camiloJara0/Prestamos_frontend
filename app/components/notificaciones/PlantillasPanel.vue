@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { Plantilla, PlantillaCreate, MetricaEnvios, EnvioHistorial, GrupoVariables, PlantillaPreviewOut } from '#shared/types/plantilla'
 import { deletePlantilla, getPlantillas, createPlantilla, updatePlantilla, previsualizarPlantilla, getMetricasEnvios, getHistorialEnvios, getVariablesPlantillas } from '~/services/api/plantilla'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
+import EmptyState from '../ui/EmptyState.vue'
 
 const toast = useToast()
 const formateo = useFormatters()
@@ -406,7 +407,17 @@ async function previsualizar() {
           >
             {{ p.activa ? 'Activa' : 'Inactiva' }}
           </UBadge>
-          <div class="ml-auto flex gap-1">
+          <UBadge
+            v-if="p.fija"
+            color="info"
+            variant="subtle"
+          >
+            Fija
+          </UBadge>
+          <div
+            v-if="!p.fija"
+            class="ml-auto flex gap-1"
+          >
             <UButton
               icon="i-lucide-pencil"
               color="neutral"
@@ -424,6 +435,12 @@ async function previsualizar() {
               @click="() => { confirmandoEliminar = p }"
             />
           </div>
+          <span
+            v-else
+            class="ml-auto text-[11px] text-gray-400 dark:text-gray-500"
+          >
+            Protegida
+          </span>
         </div>
       </UCard>
     </div>
@@ -600,9 +617,9 @@ async function previsualizar() {
     </UCard>
 
     <UModal
+      :ui="{ content: 'max-w-4xl' }"
       :open="modalEditar"
       @update:open="modalEditar = $event"
-      :ui="{content: 'max-w-4xl'}"
     >
       <template #title>
         {{ plantillaEditando ? 'Editar plantilla' : 'Nueva plantilla' }}

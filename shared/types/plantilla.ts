@@ -8,6 +8,7 @@ export interface Plantilla {
   asunto: string | null
   cuerpo: string
   activa: boolean
+  fija?: boolean
   created_at?: string | null
   updated_at?: string | null
 }

@@ -54,6 +54,7 @@ const navSections = computed<{ label: string, items: NavItem[] }[]>(() => [
       ...(auth.esGestion
         ? [
             { label: 'Plantillas', icon: 'i-lucide-layout-template', to: '/notificaciones', tab: 'plantillas' },
+            { label: 'Automatización', icon: 'i-lucide-megaphone', to: '/notificaciones', tab: 'automatizacion' },
             { label: 'Recordatorios', icon: 'i-lucide-alarm-clock', to: '/notificaciones', tab: 'recordatorios' }
           ]
         : [])
