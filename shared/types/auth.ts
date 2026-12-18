@@ -23,5 +23,5 @@ export type Sesion = {
 }
 
 export type RespuestaLogout = {
-  mensaje: string
+  message: string
 }

@@ -1,11 +1,18 @@
 import { getDB, type OutboxItem } from './db'
 
+function crearId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`
+}
+
 export function createOutboxItem(tipo: string, payload: unknown): OutboxItem {
   return {
-    id: crypto.randomUUID(),
+    id: crearId(),
     tipo,
     payload,
-    idempotencyKey: crypto.randomUUID(),
+    idempotencyKey: crearId(),
     estado: 'pending',
     intentos: 0,
     lastError: null,

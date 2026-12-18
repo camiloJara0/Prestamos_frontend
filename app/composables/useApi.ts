@@ -1,4 +1,5 @@
 import type { ApiError } from '#shared/types/api'
+import { getAccessToken } from '~/utils/authStorage'
 
 export type ApiResponseType
   = 'arrayBuffer'
@@ -56,24 +57,6 @@ export function useApi() {
   const config = useRuntimeConfig()
   const apiBase = config.public.apiBase
 
-  let refreshing: Promise<string | null> | null = null
-
-  async function refreshAccessToken(): Promise<string | null> {
-    if (refreshing) return refreshing
-    const auth = useAuthStore()
-    refreshing = (async () => {
-      try {
-        await auth.refresh()
-        return auth.accessToken
-      } catch {
-        return null
-      } finally {
-        refreshing = null
-      }
-    })()
-    return refreshing
-  }
-
   function buildHeaders(options: ApiRequestOptions, token?: string | null): Record<string, string> {
     const headers: Record<string, string> = { ...(options.headers ?? {}) }
     if (token) headers.Authorization = `Bearer ${token}`
@@ -82,7 +65,7 @@ export function useApi() {
 
   async function request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
     const auth = useAuthStore()
-    const token = localStorage.getItem('loansoft:access')
+    const token = getAccessToken() || auth.accessToken
     const { retry = true, responseType, ...fetchOptions } = options
     const isAuthPath = AUTH_PATHS.includes(path)
 
@@ -102,7 +85,15 @@ export function useApi() {
       const status = (error as FetchErrorLike).status || (error as FetchErrorLike).statusCode
 
       if (status === 401 && retry && !isAuthPath) {
-        const newToken = await refreshAccessToken()
+        let newToken: string | null
+        try {
+          // El store comparte una única promesa de refresh entre peticiones.
+          newToken = await auth.refresh()
+        } catch (refreshError) {
+          // Error de red/transitorio renovando: no cerrar la sesión local.
+          throw normalizeApiError(refreshError)
+        }
+
         if (newToken) {
           try {
             return await execute(newToken)
@@ -115,7 +106,7 @@ export function useApi() {
             throw normalizeApiError(retryError)
           }
         }
-        await auth.logout()
+
         if (import.meta.client) await navigateTo('/login')
       }
 

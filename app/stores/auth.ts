@@ -1,11 +1,20 @@
 import { defineStore } from 'pinia'
 import type { UsuarioMe } from '#shared/types/usuario'
 import { loginRequest, logoutRequest, meRequest, refreshRequest } from '~/services/api/auth'
+import { clearSessionTokens, getSessionTokens, saveSessionTokens } from '~/utils/authStorage'
 
 export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'unauthenticated'
 
-const ACCESS_KEY = 'loansoft:access'
-const REFRESH_KEY = 'loansoft:refresh'
+let refrescando: Promise<string | null> | null = null
+
+function estadoError(error: unknown): number {
+  const err = (error ?? {}) as {
+    status?: number
+    statusCode?: number
+    response?: { status?: number }
+  }
+  return err.status ?? err.statusCode ?? err.response?.status ?? 0
+}
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -33,17 +42,15 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     persistTokens() {
       if (!import.meta.client) return
-      localStorage.setItem(ACCESS_KEY, this.accessToken ?? '')
-      localStorage.setItem(REFRESH_KEY, this.refreshToken ?? '')
+      saveSessionTokens(this.accessToken, this.refreshToken)
     },
 
     hydrate() {
       if (!import.meta.client) return
-      const access = localStorage.getItem(ACCESS_KEY)
-      const refresh = localStorage.getItem(REFRESH_KEY)
-      if (access && refresh) {
-        this.accessToken = access
-        this.refreshToken = refresh
+      const { accessToken, refreshToken } = getSessionTokens()
+      if (accessToken && refreshToken) {
+        this.accessToken = accessToken
+        this.refreshToken = refreshToken
         this.status = 'loading'
         this.fetchMe().catch(() => this.logout())
       } else {
@@ -53,10 +60,9 @@ export const useAuthStore = defineStore('auth', {
 
     hidratarTokens() {
       if (!import.meta.client) return
-      const access = localStorage.getItem(ACCESS_KEY)
-      const refresh = localStorage.getItem(REFRESH_KEY)
-      this.accessToken = access || null
-      this.refreshToken = refresh || null
+      const { accessToken, refreshToken } = getSessionTokens()
+      this.accessToken = accessToken || null
+      this.refreshToken = refreshToken || null
     },
 
     async ensureSession(): Promise<boolean> {
@@ -81,7 +87,6 @@ export const useAuthStore = defineStore('auth', {
         await this.fetchMe()
         return true
       } catch {
-        await this.logout()
         return false
       }
     },
@@ -107,40 +112,61 @@ export const useAuthStore = defineStore('auth', {
       return user
     },
 
-    async refresh(): Promise<string | null> {
+    /** Renovación compartida entre todas las peticiones/pestañas simultáneas. */
+    refresh(): Promise<string | null> {
+      if (!refrescando) {
+        refrescando = this._refrescar().finally(() => {
+          refrescando = null
+        })
+      }
+      return refrescando
+    },
+
+    async _refrescar(): Promise<string | null> {
+      if (!this.refreshToken) {
+        this.refreshToken = getSessionTokens().refreshToken || null
+      }
       if (!this.refreshToken) {
         await this.logout()
         return null
       }
+
+      const refreshUsado = this.refreshToken
       try {
-        const res = await refreshRequest(this.refreshToken)
+        const res = await refreshRequest(refreshUsado)
+        if (this.refreshToken !== refreshUsado) {
+          // Hubo logout o un login nuevo mientras se renovaba: no pisar la sesión.
+          return this.accessToken
+        }
         this.accessToken = res.access_token
         this.persistTokens()
         return this.accessToken
-      } catch {
-        await this.logout()
-        return null
+      } catch (error) {
+        // Solo una sesión realmente invalidada debe cerrar sesión; un fallo de
+        // red en móvil no debe borrar los tokens locales.
+        if (estadoError(error) === 401 || estadoError(error) === 403) {
+          await this.logout()
+          return null
+        }
+        throw error
       }
     },
 
     async logout() {
-      const token = this.accessToken
+      const guardados = getSessionTokens()
+      const access = this.accessToken || guardados.accessToken || null
+      const refresh = this.refreshToken || guardados.refreshToken || null
+      const tokenRemoto = refresh || access
       // Limpia la sesión local ANTES de cualquier await: así los middlewares y
-      // la navegación a /login no dependen de que el logout remoto responda
-      // (si el request se cuelga, el usuario ya quedó deslogueado).
-      if (import.meta.client) {
-        localStorage.removeItem(ACCESS_KEY)
-        localStorage.removeItem(REFRESH_KEY)
-      }
+      // la navegación a /login no dependen de que el logout remoto responda.
+      if (import.meta.client) clearSessionTokens()
       this.accessToken = null
       this.refreshToken = null
       this.user = null
       this.status = 'unauthenticated'
 
-      if (import.meta.client && token) {
-        // best-effort y sin bloquear: el token va explícito porque el store ya
-        // limpió localStorage; el backend invalida el token en su momento.
-        void logoutRequest(token).catch(() => {})
+      if (import.meta.client && tokenRemoto) {
+        void logoutRequest(tokenRemoto, access ?? undefined).catch(() => {})
       }
     }
   }

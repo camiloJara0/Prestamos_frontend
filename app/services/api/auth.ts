@@ -13,12 +13,10 @@ export function meRequest() {
   return useApi().apiGet<UsuarioMe>('/auth/me')
 }
 
-export function logoutRequest(token?: string) {
-  // El token puede pasarse explícito para invalidarlo en el servidor aunque el
-  // store ya haya limpiado localStorage (logout sin bloquear la navegación).
-  return useApi().apiPost<RespuestaLogout>('/auth/logout', undefined, {
+export function logoutRequest(refreshToken: string, accessToken?: string) {
+  return useApi().apiPost<RespuestaLogout>('/auth/logout', { refresh_token: refreshToken }, {
     retry: false,
-    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {})
+    ...(accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : {})
   })
 }
 

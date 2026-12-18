@@ -767,7 +767,7 @@ onUnmounted(() => {
     <!-- Hilo seleccionado -->
     <UCard
       v-if="telefonoSeleccionado"
-      :ui="{ body: 'p-0 sm:p-0' }"
+      :ui="{ body: 'p-0 sm:p-0 max-h-[30vh]' }"
     >
       <template #header>
         <div class="flex min-w-0 items-center gap-3">
@@ -836,7 +836,7 @@ onUnmounted(() => {
 
       <div
         v-if="cargandoHilo && !hilo"
-        class="h-[55vh] max-h-[640px] min-h-[300px] space-y-4 overflow-hidden p-4 lg:h-[calc(100vh-360px)]"
+        class="h-[55vh] max-h-160 min-h-[300px] space-y-4 overflow-hidden p-4 lg:h-[calc(100vh-360px)]"
       >
         <div class="flex justify-start">
           <USkeleton class="h-14 w-2/3 rounded-2xl" />
@@ -854,7 +854,7 @@ onUnmounted(() => {
 
       <div
         v-else-if="errorHilo && !hilo"
-        class="flex min-h-[300px] flex-col items-center justify-center gap-3 p-6 text-center"
+        class="flex min-h-75 flex-col items-center justify-center gap-3 p-6 text-center"
       >
         <UIcon
           name="i-lucide-circle-alert"
@@ -875,7 +875,7 @@ onUnmounted(() => {
       <div v-else-if="hilo">
         <div
           ref="contenedorMensajes"
-          class="h-[50vh] max-h-[600px] min-h-[280px] overflow-y-auto bg-gray-50/70 p-4 dark:bg-gray-950/30 lg:h-[calc(100vh-450px)]"
+          class="h-[50vh] max-h-150 min-h-70 overflow-y-auto bg-gray-50/70 p-4 dark:bg-gray-950/30 lg:h-[calc(100vh-450px)]"
         >
           <EmptyState
             v-if="!gruposDia.length"
@@ -887,13 +887,15 @@ onUnmounted(() => {
           <div
             v-for="grupo in gruposDia"
             :key="grupo.clave"
-            class="space-y-2 max-h-full"
+            class="space-y-2 max-h-full overflow-y-hidden"
           >
             <div
               v-if="grupo.etiqueta"
               class="flex justify-center py-2"
             >
-              <span class="rounded-full border border-gray-200 bg-white px-3 py-0.5 text-[11px] font-medium text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
+              <span
+                class="rounded-full border border-gray-200 bg-white px-3 py-0.5 text-[11px] font-medium text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
+              >
                 {{ grupo.etiqueta }}
               </span>
             </div>
@@ -1017,7 +1019,9 @@ onUnmounted(() => {
           </template>
 
           <template v-else>
-            <div class="mb-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+            <div
+              class="mb-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+            >
               <UIcon
                 name="i-lucide-clock"
                 class="mt-0.5 size-4 shrink-0"
@@ -1054,7 +1058,9 @@ onUnmounted(() => {
           </template>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-4 py-2.5 text-[11px] text-gray-500 dark:border-gray-800 dark:text-gray-400">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-4 py-2.5 text-[11px] text-gray-500 dark:border-gray-800 dark:text-gray-400"
+        >
           <span>
             {{ hilo.mensajes.length }} {{ hilo.mensajes.length === 1 ? 'mensaje' : 'mensajes' }}
           </span>
