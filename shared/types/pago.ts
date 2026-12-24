@@ -82,6 +82,36 @@ export type AbonoCreate = {
   observaciones?: string | null
 }
 
+export type AbonoPreviewCuota = {
+  cuota_id: number
+  numero_cuota: number
+  fecha_vencimiento: string
+  valor_cuota: number
+  estado: string
+  valor_pendiente_antes: number
+  valor_aplicado: number
+  valor_pendiente_despues: number
+  capital_pagado: number
+  interes_pagado: number
+  mora_pagada: number
+  capital_restante: number
+  interes_restante: number
+  mora_restante: number
+  estado_resultante: string
+}
+
+export type AbonoPreview = {
+  prestamo_id: number
+  valor: number
+  saldo_pendiente_antes: number
+  nuevo_saldo_pendiente: number
+  total_capital: number
+  total_interes: number
+  total_mora: number
+  cuotas_amortizadas: number
+  cuotas: AbonoPreviewCuota[]
+}
+
 export type DesgloseCuota = Pick<
   PrestamoCuota,
   'capital' | 'interes' | 'mora' | 'valor_cuota'

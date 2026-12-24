@@ -89,19 +89,22 @@ function abrirPagoOnline(cuota: PrestamoCuota) {
   pagoOnlineAbierto.value = true
 }
 
-async function confirmarRenovar(data: { porcentaje_interes: number, numero_cuotas: number, abono: number, fecha_renovacion: string, observaciones?: string | null }) {
+async function confirmarRenovar(data: { porcentaje_interes: number, numero_cuotas: number, abono: number, fecha_renovacion: string, monto_nuevo: number, observaciones?: string | null }) {
   try {
     const nuevo = await renovar(prestamoId.value, {
       porcentaje_interes: data.porcentaje_interes,
       numero_cuotas: data.numero_cuotas,
       abono: data.abono,
       fecha_renovacion: data.fecha_renovacion,
+      monto_nuevo: data.monto_nuevo,
       observaciones: data.observaciones
     })
     toast.add({ title: `Préstamo renovado · nuevo préstamo #${nuevo.id}`, color: 'success' })
     renovarAbierto.value = false
+    await router.push(`/prestamos/${nuevo.id}`)
   } catch (e) {
     toast.add({ title: (e as { detail: string }).detail || 'No se pudo renovar el préstamo', color: 'error' })
+    renovarAbierto.value = false
   }
 }
 

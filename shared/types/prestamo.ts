@@ -50,6 +50,79 @@ export type RenovacionCreate = {
   abono?: number
   fecha_renovacion: string
   observaciones?: string | null
+  /** Capital total del nuevo préstamo (si se omite, solo el capital pendiente). */
+  monto_nuevo?: number | null
+  aprobada?: boolean
+}
+
+export type CuotaProyeccion = {
+  numero_cuota: number
+  fecha_vencimiento: string
+  valor_cuota: number
+  capital: number
+  interes: number
+  mora?: number
+  estado?: string
+  saldo?: number | null
+  aplicado?: number | null
+  nota?: string | null
+}
+
+export type RenovacionPreview = {
+  prestamo_id: number
+  saldo_pendiente_actual: number
+  capital_pendiente: number
+  interes_pendiente: number
+  mora_pendiente: number
+  total_pendiente: number
+  abono: number
+  abono_aplicado_mora: number
+  abono_aplicado_interes: number
+  abono_aplicado_capital: number
+  capital_absorbido: number
+  capital_adicional: number
+  monto_nuevo: number
+  porcentaje_interes: number
+  numero_cuotas: number
+  fecha_renovacion: string
+  interes_anterior: number
+  interes_nuevo: number
+  interes_total: number
+  monto_total: number
+  valor_cuota: number
+  capital_requerido: number
+  capital_disponible: number
+  capital_suficiente: boolean
+  cuotas: CuotaProyeccion[]
+}
+
+export type ReestructuracionPreview = {
+  prestamo_id: number
+  saldo_anterior: number
+  residuales: number
+  base: number
+  interes_nuevo: number
+  plan_total: number
+  numero_cuotas: number
+  porcentaje_interes: number
+  valor_cuota: number
+  fecha_inicio: string
+  cuotas_reemplazadas: number
+  cuotas: CuotaProyeccion[]
+}
+
+export type AjusteCapitalPreview = {
+  prestamo_id: number
+  capital_anterior: number
+  nuevo_capital: number
+  interes_total: number
+  monto_total: number
+  valor_cuota: number
+  saldo_pendiente: number
+  capital_requerido: number
+  capital_disponible: number
+  capital_suficiente: boolean
+  cuotas: CuotaProyeccion[]
 }
 
 export type PrestamoFiltros = {

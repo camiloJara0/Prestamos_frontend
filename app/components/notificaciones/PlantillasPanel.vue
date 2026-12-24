@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { z } from 'zod'
-import type { Plantilla, PlantillaCreate, MetricaEnvios, EnvioHistorial, GrupoVariables, PlantillaPreviewOut } from '#shared/types/plantilla'
+import type { AdjuntoPlantilla, Plantilla, PlantillaCreate, MetricaEnvios, EnvioHistorial, GrupoVariables, PlantillaPreviewOut } from '#shared/types/plantilla'
+import type { PlantillaMeta } from '#shared/types/whatsapp'
 import { deletePlantilla, getPlantillas, createPlantilla, updatePlantilla, previsualizarPlantilla, getMetricasEnvios, getHistorialEnvios, getVariablesPlantillas } from '~/services/api/plantilla'
+import { getPlantillasMeta } from '~/services/api/whatsapp'
 import ConfirmDialog from '~/components/ui/ConfirmDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 
@@ -9,6 +11,7 @@ const toast = useToast()
 const formateo = useFormatters()
 
 const plantillas = ref<Plantilla[]>([])
+const plantillasMeta = ref<PlantillaMeta[]>([])
 const cargando = ref(false)
 const filtroCanal = ref('all')
 const modalEditar = ref(false)
@@ -16,6 +19,19 @@ const modalPrevisualizar = ref(false)
 const plantillaEditando = ref<Plantilla | null>(null)
 const confirmandoEliminar = ref<Plantilla | null>(null)
 const enviando = ref(false)
+
+const OPCIONES_ADJUNTO = [
+  { label: 'Sin adjunto', value: 'ninguno' },
+  { label: 'PDF de comprobante de pago', value: 'comprobante_pago' }
+]
+
+const metaPorPlantilla = computed(() =>
+  new Map(
+    plantillasMeta.value
+      .filter(m => m.plantilla_id != null)
+      .map(m => [m.plantilla_id as number, m])
+  )
+)
 
 const metricas = ref<MetricaEnvios | null>(null)
 const historial = ref<EnvioHistorial[]>([])
@@ -43,7 +59,8 @@ const form = reactive({
   nombre: '',
   asunto: '',
   cuerpo: '',
-  activa: true
+  activa: true,
+  adjunto: 'ninguno' as 'ninguno' | AdjuntoPlantilla
 })
 
 const formPreview = reactive({ clave: '', canal: 'whatsapp' as PlantillaCreate['canal'], cuerpo: '', contexto: '' })
@@ -126,10 +143,26 @@ watch(modalEditar, (abierto) => {
   else vistaPreviaViva.value = null
 })
 
+async function cargarMeta() {
+  try {
+    plantillasMeta.value = await getPlantillasMeta()
+  } catch {
+    plantillasMeta.value = []
+  }
+}
+
 async function cargar() {
   cargando.value = true
   try {
-    plantillas.value = await getPlantillas((filtroCanal.value !== 'all' ? filtroCanal.value : undefined) as never)
+    const [lista] = await Promise.allSettled([
+      getPlantillas((filtroCanal.value !== 'all' ? filtroCanal.value : undefined) as never),
+      cargarMeta()
+    ])
+    if (lista.status === 'fulfilled') {
+      plantillas.value = lista.value
+    } else {
+      throw lista.reason
+    }
   } catch {
     toast.add({ title: 'No se pudieron cargar las plantillas', color: 'error' })
   } finally {
@@ -222,13 +255,29 @@ function colorEstadoEnvio(estado: string) {
 
 function abrirCrear() {
   plantillaEditando.value = null
-  Object.assign(form, { clave: '', canal: 'whatsapp', nombre: '', asunto: '', cuerpo: '', activa: true })
+  Object.assign(form, {
+    clave: '',
+    canal: 'whatsapp',
+    nombre: '',
+    asunto: '',
+    cuerpo: '',
+    activa: true,
+    adjunto: 'ninguno' as const
+  })
   modalEditar.value = true
 }
 
 function abrirEdicion(p: Plantilla) {
   plantillaEditando.value = p
-  Object.assign(form, { clave: p.clave, canal: p.canal, nombre: p.nombre, asunto: p.asunto ?? '', cuerpo: p.cuerpo, activa: p.activa })
+  Object.assign(form, {
+    clave: p.clave,
+    canal: p.canal,
+    nombre: p.nombre,
+    asunto: p.asunto ?? '',
+    cuerpo: p.cuerpo,
+    activa: p.activa,
+    adjunto: p.adjunto ?? 'ninguno'
+  })
   modalEditar.value = true
 }
 
@@ -240,12 +289,14 @@ async function guardar() {
   }
   enviando.value = true
   try {
+    const adjunto = form.canal === 'whatsapp' && form.adjunto !== 'ninguno' ? form.adjunto : null
     if (plantillaEditando.value) {
       await updatePlantilla(plantillaEditando.value.id, {
         nombre: form.nombre,
         asunto: form.asunto || null,
         cuerpo: form.cuerpo,
-        activa: form.activa
+        activa: form.activa,
+        adjunto
       })
       toast.add({ title: 'Plantilla actualizada', color: 'success' })
     } else {
@@ -255,7 +306,8 @@ async function guardar() {
         nombre: form.nombre,
         asunto: form.asunto || null,
         cuerpo: form.cuerpo,
-        activa: form.activa
+        activa: form.activa,
+        adjunto
       })
       toast.add({ title: 'Plantilla creada', color: 'success' })
     }
@@ -413,6 +465,21 @@ async function previsualizar() {
             variant="subtle"
           >
             Fija
+          </UBadge>
+          <UBadge
+            v-if="p.adjunto === 'comprobante_pago'"
+            color="secondary"
+            variant="subtle"
+          >
+            PDF adjunto
+          </UBadge>
+          <UBadge
+            v-if="metaPorPlantilla.get(p.id)"
+            color="info"
+            variant="subtle"
+            :title="`Plantilla de Meta: ${metaPorPlantilla.get(p.id)?.name} (${metaPorPlantilla.get(p.id)?.status})`"
+          >
+            Meta {{ metaPorPlantilla.get(p.id)?.adjunto_documento ? 'PDF' : metaPorPlantilla.get(p.id)?.status }}
           </UBadge>
           <div
             v-if="!p.fija"
@@ -665,6 +732,17 @@ async function previsualizar() {
             <UFormField label="Asunto (solo email)">
               <UInput
                 v-model="form.asunto"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Adjunto del mensaje"
+              hint="El comprobante de pago adjunta automáticamente el PDF del recibo y es compatible con plantillas de Meta con encabezado DOCUMENT."
+            >
+              <USelect
+                v-model="form.adjunto"
+                :items="OPCIONES_ADJUNTO"
+                :disabled="form.canal !== 'whatsapp'"
                 class="w-full"
               />
             </UFormField>

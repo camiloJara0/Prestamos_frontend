@@ -24,7 +24,7 @@ const preguntas = [
     categoria: 'Tipos de préstamo',
     pregunta: '¿Qué tipos de préstamo están disponibles?',
     respuesta:
-      'Cada prestamista configura sus propios planes: personal, empresarial, de emergencia o los que necesites, con su tasa, intervalo de pago (mensual, quincenal, bimestral o personalizado) y número máximo de cuotas.'
+      'Cada prestamista configura sus propios planes: personal, empresarial, de emergencia o los que necesites, con su tasa, intervalo de pago (mensual, quincenal, bimestral, personalizado o días fijos del mes) y número máximo de cuotas.'
   },
   {
     categoria: 'Pagos',

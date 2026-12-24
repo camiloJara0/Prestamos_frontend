@@ -54,7 +54,7 @@ export interface ScoringResultado {
   advertencia: string | null
 }
 
-export type IntervaloPagoPublico = 'mensual' | 'quincenal' | 'bimestral' | 'personalizado'
+export type IntervaloPagoPublico = 'mensual' | 'quincenal' | 'bimestral' | 'personalizado' | 'dias_fijos'
 
 export interface PlanPublico {
   id: number
@@ -64,6 +64,7 @@ export interface PlanPublico {
   max_cuotas: number
   intervalo_pago: IntervaloPagoPublico
   intervalo_dias: number | null
+  dias_cobro?: number[] | null
   frecuencia: string
 }
 

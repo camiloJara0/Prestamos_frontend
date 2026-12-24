@@ -64,6 +64,8 @@ export interface PlantillaMeta {
   quality_score: string | null
   plantilla_id: number | null
   fija: boolean
+  header_formato?: string | null
+  adjunto_documento?: boolean
   ultima_sincronizacion: string | null
 }
 

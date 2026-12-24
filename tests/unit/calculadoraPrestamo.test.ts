@@ -105,6 +105,23 @@ describe('calcularCuotas', () => {
     })
     expect(cuotas.map(c => c.fecha_vencimiento)).toEqual(['2026-01-08', '2026-01-15'])
   })
+
+  it('genera vencimientos en días fijos del mes (RF-076)', () => {
+    const cuotas = calcularCuotas({
+      capital_prestado: 1000,
+      interes_total: 100,
+      numero_cuotas: 4,
+      fecha_prestamo: '2026-01-10',
+      intervalo_pago: 'dias_fijos',
+      dias_cobro: [15, 30]
+    })
+    expect(cuotas.map(c => c.fecha_vencimiento)).toEqual([
+      '2026-01-15',
+      '2026-01-30',
+      '2026-02-15',
+      '2026-02-28'
+    ])
+  })
 })
 
 describe('validarCuadrePago', () => {

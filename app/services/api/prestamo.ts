@@ -1,4 +1,4 @@
-import type { Prestamo, PrestamoCreate, PrestamoDetalle, PrestamoFiltros, RenovacionCreate, ReestructuracionCreate, ReestructuracionOut, RespuestaMarcarPerdido } from '#shared/types/prestamo'
+import type { AjusteCapitalPreview, Prestamo, PrestamoCreate, PrestamoDetalle, PrestamoFiltros, ReestructuracionCreate, ReestructuracionOut, ReestructuracionPreview, RenovacionCreate, RenovacionPreview, RespuestaMarcarPerdido } from '#shared/types/prestamo'
 import type { GeneracionEventosAgenda } from '#shared/types/agenda'
 import type { RespuestaPaginada } from '#shared/types/paginacion'
 
@@ -18,6 +18,10 @@ export const renovarPrestamo = async (id: number, data: RenovacionCreate) => {
   return useApi().apiPost<Prestamo>(`/prestamos/${id}/renovar`, data)
 }
 
+export const previsualizarRenovacion = async (id: number, data: RenovacionCreate) => {
+  return useApi().apiPost<RenovacionPreview>(`/prestamos/${id}/renovar/preview`, data)
+}
+
 export const marcarPrestamoPerdido = async (id: number, data: { motivo?: string | null, fecha: string }) => {
   return useApi().apiPost<RespuestaMarcarPerdido>(`/prestamos/${id}/marcar_perdido`, data)
 }
@@ -30,8 +34,18 @@ export const ajustarCapitalPrestamo = async (id: number, nuevoCapital: number) =
   )
 }
 
+export const previsualizarAjusteCapital = async (id: number, nuevoCapital: number) => {
+  return useApi().apiGet<AjusteCapitalPreview>(`/prestamos/${id}/ajustar-capital/preview`, {
+    query: { nuevo_capital: nuevoCapital }
+  })
+}
+
 export const reestructurarPrestamo = async (id: number, data: ReestructuracionCreate) => {
   return useApi().apiPost<ReestructuracionOut>(`/prestamos/${id}/reestructurar`, data)
+}
+
+export const previsualizarReestructuracion = async (id: number, data: ReestructuracionCreate) => {
+  return useApi().apiPost<ReestructuracionPreview>(`/prestamos/${id}/reestructurar/preview`, data)
 }
 
 export const generarEventosAgenda = async (prestamoId: number): Promise<GeneracionEventosAgenda> => {

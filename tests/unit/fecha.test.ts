@@ -85,6 +85,17 @@ describe('fechaVencimientoCuota (RF-076)', () => {
   it('mensual clampea el día 31 al último del mes', () => {
     expect(toFechaInput(fechaVencimientoCuota('2026-01-31', 1, 'mensual'))).toBe('2026-02-28')
   })
+
+  it('días fijos cobra los días indicados de cada mes', () => {
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-10', 1, 'dias_fijos', null, [15, 30]))).toBe('2026-01-15')
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-10', 2, 'dias_fijos', null, [15, 30]))).toBe('2026-01-30')
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-10', 3, 'dias_fijos', null, [15, 30]))).toBe('2026-02-15')
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-10', 4, 'dias_fijos', null, [15, 30]))).toBe('2026-02-28')
+  })
+
+  it('días fijos no cobra el mismo día del préstamo', () => {
+    expect(toFechaInput(fechaVencimientoCuota('2026-01-15', 1, 'dias_fijos', null, [15, 30]))).toBe('2026-01-30')
+  })
 })
 
 describe('etiquetaFrecuencia', () => {
@@ -93,6 +104,7 @@ describe('etiquetaFrecuencia', () => {
     expect(etiquetaFrecuencia('quincenal')).toBe('Quincenal')
     expect(etiquetaFrecuencia('bimestral')).toBe('Bimestral')
     expect(etiquetaFrecuencia('personalizado', 7)).toBe('cada 7 días')
+    expect(etiquetaFrecuencia('dias_fijos', null, [15, 30])).toBe('Días 15 y 30 de cada mes')
     expect(etiquetaFrecuencia(null)).toBe('Mensual')
     expect(etiquetaFrecuencia(undefined)).toBe('Mensual')
   })

@@ -233,13 +233,15 @@ const calculo = computed(() => {
 
 const cuotasPreview = computed(() => {
   if (!calculo.value || !form.fecha_prestamo) return []
+  const tipo = tipoSeleccionado.value
   return calcularCuotas({
     capital_prestado: form.capital_prestado as number,
     interes_total: calculo.value.interes_total,
     numero_cuotas: form.numero_cuotas as number,
     fecha_prestamo: form.fecha_prestamo,
-    intervalo_pago: tipoSeleccionado.value?.intervalo_pago,
-    intervalo_dias: parseInt(tipoSeleccionado.value?.intervalo_dias as string)
+    intervalo_pago: tipo?.intervalo_pago,
+    intervalo_dias: tipo?.intervalo_dias != null ? Number(tipo.intervalo_dias) : null,
+    dias_cobro: tipo?.dias_cobro ?? null
   })
 })
 
@@ -269,13 +271,11 @@ watch(() => form.tipo_prestamo_id, (id) => {
   if (tipo?.interes_mensual != null) {
     form.porcentaje_interes = tipo.interes_mensual
     form.aplicacion = tipo.aplicacion_interes
-    form.dias_entre_cuotas = tipo.intervalo_pago == 'quincenal'
-      ? 15
-      : tipo.intervalo_pago == 'bimestral'
-        ? 60
-        : tipo.intervalo_pago == 'personalizado'
-          ? parseInt(tipo.intervalo_pago)
-          : 30
+    form.dias_entre_cuotas = promedioDiasCobro(
+      tipo.intervalo_pago,
+      tipo.intervalo_dias != null ? Number(tipo.intervalo_dias) : null,
+      tipo.dias_cobro
+    )
   }
   if (tipo?.max_cuotas != null) {
     form.numero_cuotas = tipo.max_cuotas
@@ -450,7 +450,7 @@ defineExpose({ submit, validar, form })
       <h4 class="font-semibold text-sm mb-3 flex items-center gap-2">
         Resumen del préstamo
         <UBadge v-if="tipoSeleccionado" color="info" variant="subtle" size="sm">
-          Cobro {{ etiquetaFrecuencia(tipoSeleccionado.intervalo_pago, tipoSeleccionado.intervalo_dias != null ? Number(tipoSeleccionado.intervalo_dias) : null).toLowerCase() }}
+          Cobro {{ etiquetaFrecuencia(tipoSeleccionado.intervalo_pago, tipoSeleccionado.intervalo_dias != null ? Number(tipoSeleccionado.intervalo_dias) : null, tipoSeleccionado.dias_cobro).toLowerCase() }}
         </UBadge>
       </h4>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">

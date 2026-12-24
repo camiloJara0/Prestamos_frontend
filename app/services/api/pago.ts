@@ -1,4 +1,4 @@
-import type { Pago, PagoCreate, FiltrosHistorialPagos, ResumenDeudaCuota, AbonoCreate } from '#shared/types/pago'
+import type { Pago, PagoCreate, FiltrosHistorialPagos, ResumenDeudaCuota, AbonoCreate, AbonoPreview } from '#shared/types/pago'
 import type { RespuestaPaginada } from '#shared/types/paginacion'
 
 export const getPagos = async (params: FiltrosHistorialPagos = {}) => {
@@ -17,6 +17,11 @@ export const createPago = async (data: PagoCreate) => {
 /** Abono extraordinario (amortiza desde la última cuota hacia atrás). */
 export const crearAbono = async (data: AbonoCreate) => {
   return useApi().apiPost<Pago>('/pagos/abono', data)
+}
+
+/** Proyección del abono: cuotas resultantes y saldo, sin registrarlo. */
+export const previsualizarAbono = async (data: AbonoCreate) => {
+  return useApi().apiPost<AbonoPreview>('/pagos/abono/preview', data)
 }
 
 export const getPagoById = async (id: number) => {

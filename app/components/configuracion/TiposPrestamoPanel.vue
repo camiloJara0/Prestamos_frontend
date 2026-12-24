@@ -75,7 +75,8 @@ const columns = [
     header: 'Frecuencia',
     cell: (row: Record<string, unknown>) => etiquetaFrecuencia(
       (row.intervalo_pago as string) ?? 'mensual',
-      row.intervalo_dias as number | null | undefined
+      row.intervalo_dias as number | null | undefined,
+      row.dias_cobro as number[] | null | undefined
     )
   },
   {

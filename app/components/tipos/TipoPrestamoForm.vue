@@ -17,8 +17,9 @@ const schema = z.object({
   descripcion: z.string().min(1, 'La descripción es requerida').max(200, 'Máximo 200 caracteres'),
   interes_mensual: z.number().positive('Debe ser mayor a 0'),
   max_cuotas: z.number().int().min(1, 'Debe ser al menos 1'),
-  intervalo_pago: z.enum(['mensual', 'quincenal', 'bimestral', 'personalizado']).default('mensual'),
+  intervalo_pago: z.enum(['mensual', 'quincenal', 'bimestral', 'personalizado', 'dias_fijos']).default('mensual'),
   intervalo_dias: z.number().int().min(1, 'Debe ser al menos 1 día').nullable().default(null),
+  dias_cobro: z.array(z.number().int().min(1, 'Día mínimo 1').max(31, 'Día máximo 31')).nullable().default(null),
   aplicacion_interes: z.enum(['mensual', 'por_pago']).default('por_pago'),
   estado: z.enum(['activo', 'inactivo']).default('activo')
 }).superRefine((valor, ctx) => {
@@ -27,6 +28,13 @@ const schema = z.object({
       code: z.ZodIssueCode.custom,
       path: ['intervalo_dias'],
       message: 'El intervalo personalizado requiere los días'
+    })
+  }
+  if (valor.intervalo_pago === 'dias_fijos' && (!valor.dias_cobro || valor.dias_cobro.length === 0)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['dias_cobro'],
+      message: 'Indica al menos un día del mes (ej: 15, 30)'
     })
   }
 })
@@ -38,6 +46,7 @@ const form = reactive({
   max_cuotas: props.tipo?.max_cuotas ?? null,
   intervalo_pago: props.tipo?.intervalo_pago ?? 'mensual',
   intervalo_dias: props.tipo?.intervalo_dias ?? null,
+  dias_cobro: props.tipo?.dias_cobro ?? null,
   aplicacion_interes: props.tipo?.aplicacion_interes ?? 'por_pago',
   estado: props.tipo?.estado ?? 'activo',
   // Política de pago del tipo (cascada: usuario → tipo → global).
@@ -53,6 +62,7 @@ const form = reactive({
   max_cuotas: number | null
   intervalo_pago: IntervaloPago
   intervalo_dias: number | null
+  dias_cobro: number[] | null
   aplicacion_interes: AplicacionInteres
   estado: EstadoTipoPrestamo
   comportamiento: string
@@ -97,11 +107,30 @@ const diasInput = computed({
   }
 })
 
+function separarDiasCobroTexto(texto: string): string[] {
+  return texto
+    .replace(/\s+(?:y|e)\s+/gi, ',')
+    .split(/[,;\s]+/)
+    .map(parte => parte.trim())
+    .filter(Boolean)
+}
+
+function parsearDiasCobroTexto(texto: string): number[] {
+  const dias = separarDiasCobroTexto(texto).map(Number).filter(numero => Number.isInteger(numero))
+  return [...new Set(dias)].sort((a, b) => a - b)
+}
+
+const diasCobroTexto = ref((props.tipo?.dias_cobro ?? []).join(', '))
+watch(diasCobroTexto, (valor) => {
+  form.dias_cobro = parsearDiasCobroTexto(valor)
+})
+
 const opcionesIntervalo = [
   { label: 'Mensual', value: 'mensual' },
   { label: 'Quincenal', value: 'quincenal' },
   { label: 'Bimestral', value: 'bimestral' },
-  { label: 'Personalizado (días)', value: 'personalizado' }
+  { label: 'Personalizado (días)', value: 'personalizado' },
+  { label: 'Días fijos de cada mes', value: 'dias_fijos' }
 ]
 
 const opcionesAplicacion = [
@@ -110,6 +139,20 @@ const opcionesAplicacion = [
 ]
 
 function validar() {
+  if (form.intervalo_pago === 'dias_fijos') {
+    const tokens = separarDiasCobroTexto(diasCobroTexto.value)
+    const invalido = tokens.length === 0 || tokens.some((token) => {
+      const numero = Number(token)
+      return !Number.isInteger(numero) || numero < 1 || numero > 31
+    })
+    if (invalido) {
+      errores.value = {
+        ...errores.value,
+        dias_cobro: 'Indica días válidos del 1 al 31 separados por coma (ej: 15, 30)'
+      }
+      return false
+    }
+  }
   const resultado = schema.safeParse(form)
   if (!resultado.success) {
     errores.value = {}
@@ -162,6 +205,7 @@ function submit() {
     interes_mensual: Number(form.interes_mensual),
     max_cuotas: Number(form.max_cuotas),
     intervalo_dias: form.intervalo_pago === 'personalizado' ? Number(form.intervalo_dias) : null,
+    dias_cobro: form.intervalo_pago === 'dias_fijos' ? form.dias_cobro : null,
     politica_pago: politicaPago,
     configuracion_pago: configuracionPago
   })
@@ -242,6 +286,18 @@ defineExpose({ submit, validar })
         min="1"
         step="1"
         placeholder="Ej: 10"
+        class="w-full"
+      />
+    </UFormField>
+    <UFormField
+      v-if="form.intervalo_pago === 'dias_fijos'"
+      label="Días de cobro del mes *"
+      hint="Separa varios días con coma o «y». Ej: 15, 30"
+      :error="errores.dias_cobro"
+    >
+      <UInput
+        v-model="diasCobroTexto"
+        placeholder="Ej: 15, 30"
         class="w-full"
       />
     </UFormField>

@@ -15,6 +15,7 @@ const TIPOS: { label: string, value: TipoRecordatorio }[] = [
 ]
 
 const OPCIONES_DIAS = [
+  { label: 'Hoy', value: 0 },
   { label: '1 día', value: 1 },
   { label: '3 días', value: 3 },
   { label: '5 días', value: 5 },
@@ -219,7 +220,7 @@ cargarDestinatarios()
           >
             <USwitch v-model="forzar" />
           </UFormField>
-          <UButton
+          <!-- <UButton
             color="neutral"
             variant="outline"
             icon="i-lucide-eye"
@@ -228,7 +229,7 @@ cargarDestinatarios()
             @click="previsualizar"
           >
             Previsualizar
-          </UButton>
+          </UButton> -->
           <UButton
             color="primary"
             icon="i-lucide-send"
@@ -248,7 +249,7 @@ cargarDestinatarios()
             Destinatarios — {{ etiquetaTipo }}
           </h3>
           <p class="text-xs text-gray-500 dark:text-gray-400">
-            {{ tipo === 'proximos' ? `Vencen en los próximos ${dias} día(s)` : 'Cuotas vencidas con mora' }}
+            {{ tipo === 'proximos' ? (dias === 0 ? 'Vencen hoy' : `Vencen en los próximos ${dias} día(s)`) : 'Cuotas vencidas con mora' }}
           </p>
         </div>
       </template>

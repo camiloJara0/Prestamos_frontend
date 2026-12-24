@@ -69,8 +69,9 @@ export function calcularCuotas(params: {
   fecha_prestamo: string
   intervalo_pago?: string
   intervalo_dias?: number | null
+  dias_cobro?: number[] | null
 }): CuotaCalculada[] {
-  const { capital_prestado, interes_total, numero_cuotas, fecha_prestamo, intervalo_pago, intervalo_dias } = params
+  const { capital_prestado, interes_total, numero_cuotas, fecha_prestamo, intervalo_pago, intervalo_dias, dias_cobro } = params
   const capitalPorCuota = redondear(capital_prestado / numero_cuotas)
   const interesPorCuota = redondear(interes_total / numero_cuotas)
   const valor_cuota = redondear((capital_prestado + interes_total) / numero_cuotas)
@@ -79,7 +80,7 @@ export function calcularCuotas(params: {
   for (let i = 1; i <= numero_cuotas; i++) {
     cuotas.push({
       numero_cuota: i,
-      fecha_vencimiento: toFechaInput(fechaVencimientoCuota(fecha_prestamo, i, intervalo_pago, intervalo_dias)),
+      fecha_vencimiento: toFechaInput(fechaVencimientoCuota(fecha_prestamo, i, intervalo_pago, intervalo_dias, dias_cobro)),
       valor_cuota,
       capital: capitalPorCuota,
       interes: interesPorCuota,

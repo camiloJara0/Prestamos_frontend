@@ -60,6 +60,40 @@ export function agregarDias(fecha: string | Date, dias: number): Date {
   return date
 }
 
+function parsearDiasCobro(diasCobro?: number[] | null): number[] {
+  const validos = (diasCobro ?? [])
+    .map(Number)
+    .filter(dia => Number.isInteger(dia) && dia >= 1 && dia <= 31)
+  return [...new Set(validos)].sort((a, b) => a - b)
+}
+
+function fechaDiaFijoMes(fechaBase: string | Date, numeroCuota: number, diasCobro?: number[] | null): Date {
+  const base = parsearFechaLocal(fechaBase) ?? new Date()
+  const dias = parsearDiasCobro(diasCobro)
+  const lista = dias.length ? dias : [30]
+  if (numeroCuota <= 0) return new Date(base.getTime())
+  let anio = base.getFullYear()
+  let mes = base.getMonth()
+  let anterior: Date | null = null
+  let contador = 0
+  while (true) {
+    const ultimoDia = new Date(anio, mes + 1, 0).getDate()
+    for (const dia of lista) {
+      const actual = new Date(anio, mes, Math.min(dia, ultimoDia))
+      if (actual.getTime() <= base.getTime()) continue
+      if (anterior && actual.getTime() <= anterior.getTime()) continue
+      contador += 1
+      anterior = actual
+      if (contador === numeroCuota) return actual
+    }
+    mes += 1
+    if (mes > 11) {
+      mes = 0
+      anio += 1
+    }
+  }
+}
+
 /**
  * RF-076: fecha de vencimiento de la cuota según el intervalo de cobro.
  * Replica la lógica del backend (fecha_vencimiento_cuota en services/prestamo.py).
@@ -68,7 +102,8 @@ export function fechaVencimientoCuota(
   fechaBase: string | Date,
   numeroCuota: number,
   intervalo: string = 'mensual',
-  intervaloDias?: number | null
+  intervaloDias?: number | null,
+  diasCobro?: number[] | null
 ): Date {
   if (intervalo === 'quincenal') {
     return agregarDias(fechaBase, 15 * numeroCuota)
@@ -79,19 +114,48 @@ export function fechaVencimientoCuota(
   if (intervalo === 'personalizado') {
     return agregarDias(fechaBase, (intervaloDias || 30) * numeroCuota)
   }
+  if (intervalo === 'dias_fijos') {
+    return fechaDiaFijoMes(fechaBase, numeroCuota, diasCobro)
+  }
   return agregarMeses(fechaBase, numeroCuota)
 }
 
-export function etiquetaFrecuencia(intervalo: string | null | undefined, intervaloDias?: number | null): string {
+function formatearDiasCobro(diasCobro?: number[] | null): string {
+  const dias = parsearDiasCobro(diasCobro)
+  if (!dias.length) return '30'
+  if (dias.length === 1) return String(dias[0])
+  return `${dias.slice(0, -1).join(', ')} y ${dias[dias.length - 1]}`
+}
+
+export function etiquetaFrecuencia(
+  intervalo: string | null | undefined,
+  intervaloDias?: number | null,
+  diasCobro?: number[] | null
+): string {
   const valor = intervalo || 'mensual'
   if (valor === 'personalizado') {
     return `cada ${intervaloDias || 30} días`
+  }
+  if (valor === 'dias_fijos') {
+    return `Días ${formatearDiasCobro(diasCobro)} de cada mes`
   }
   return {
     mensual: 'Mensual',
     quincenal: 'Quincenal',
     bimestral: 'Bimestral'
   }[valor] ?? 'Mensual'
+}
+
+export function promedioDiasCobro(intervalo: string | null | undefined, intervaloDias?: number | null, diasCobro?: number[] | null): number {
+  const valor = intervalo || 'mensual'
+  if (valor === 'quincenal') return 15
+  if (valor === 'bimestral') return 60
+  if (valor === 'personalizado') return intervaloDias || 30
+  if (valor === 'dias_fijos') {
+    const dias = parsearDiasCobro(diasCobro)
+    return Math.max(1, Math.round(30 / Math.max(1, dias.length)))
+  }
+  return 30
 }
 
 export function mesEnEspanol(mes?: number | null): string {

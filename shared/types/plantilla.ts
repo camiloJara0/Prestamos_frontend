@@ -1,5 +1,7 @@
 export type CanalMensaje = 'email' | 'sms' | 'whatsapp'
 
+export type AdjuntoPlantilla = 'comprobante_pago'
+
 export interface Plantilla {
   id: number
   clave: string
@@ -9,6 +11,7 @@ export interface Plantilla {
   cuerpo: string
   activa: boolean
   fija?: boolean
+  adjunto?: AdjuntoPlantilla | null
   created_at?: string | null
   updated_at?: string | null
 }
