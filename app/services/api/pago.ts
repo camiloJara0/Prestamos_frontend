@@ -36,6 +36,11 @@ export const descargarComprobantePago = async (id: number) => {
   await useApi().apiDownload(`/pagos/${id}/comprobante`, `comprobante-pago-${id}.pdf`)
 }
 
+/** Descarga el recibo PDF de una cuota pagada. */
+export const descargarReciboCuota = async (cuotaId: number) => {
+  await useApi().apiDownload(`/pagos/cuota/${cuotaId}/recibo-pdf`, `recibo-cuota-${cuotaId}.pdf`)
+}
+
 export interface EnvioWhatsappRespuesta {
   estado: 'enviado' | 'omitido' | 'fallido'
   motivo: string | null

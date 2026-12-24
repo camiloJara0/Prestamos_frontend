@@ -93,7 +93,7 @@ async function enviarPorWhatsapp() {
         description: `Enviado al ${res.destinatario}`,
         color: 'success'
       })
-    } else if (res.whatsapp_url) {
+    } else if (res.estado === 'omitido' && res.whatsapp_url) {
       // Sin proveedor API configurado: se abre el flujo manual de WhatsApp
       // con el mensaje listo; el PDF puede adjuntarse desde la descarga.
       toast.add({

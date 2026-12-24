@@ -8,6 +8,7 @@ import { useTiposPago } from '~/composables/domain/useTipos'
 import { obtenerLog } from '~/services/db/audit'
 import type { AuditLog } from '~/services/db/db'
 import { formatoFecha } from '~/utils/fecha'
+import { descargarReciboCuota } from '~/services/api/pago'
 import type { PrestamoCuota } from '#shared/types/prestamo_cuota'
 
 const props = defineProps<{
@@ -27,6 +28,7 @@ const { fetch: fetchTiposPago } = useTiposPago()
 
 const tabActiva = ref('cuotas')
 const procesando = ref(false)
+const descargandoRecibo = ref<number | null>(null)
 
 // Política congelada al desembolsar (T2.2): chip visible en el detalle.
 const ETIQUETAS_COMPORAMIENTO_DETALLE: Record<string, string> = {
@@ -66,6 +68,23 @@ const pagos = computed(() => props.prestamo.pagos ?? [])
 const ESTADOS_PAGABLES = ['pendiente', 'vencido', 'parcial', 'prorrogada', 'reestructurada']
 const cuotasPendientes = computed(() => cuotas.value.filter(c => ESTADOS_PAGABLES.includes(c.estado)))
 const esPagable = (estado: unknown) => ESTADOS_PAGABLES.includes(String(estado))
+const esPagada = (estado: unknown) => String(estado) === 'pagado'
+
+async function descargarComprobanteCuota(cuota: PrestamoCuota) {
+  if (!esPagada(cuota.estado)) return
+  descargandoRecibo.value = cuota.id
+  try {
+    await descargarReciboCuota(cuota.id)
+    toast.add({ title: `Comprobante de la cuota #${cuota.numero_cuota} descargado`, color: 'success' })
+  } catch (e) {
+    toast.add({
+      title: (e as { detail?: string }).detail || 'No se pudo descargar el comprobante',
+      color: 'error'
+    })
+  } finally {
+    descargandoRecibo.value = null
+  }
+}
 
 const columnsCuotas = [
   { accessorKey: 'numero_cuota', header: 'N°', sorted: true },
@@ -110,6 +129,28 @@ const columnsCuotas = [
         }
       }
     })
+  },
+  {
+    header: 'Comprobante',
+    component: UButton,
+    componentProps: (row: Record<string, unknown>) => {
+      const pagada = esPagada(row.estado)
+      const descargando = descargandoRecibo.value === Number(row.id)
+      return {
+        icon: 'i-lucide-file-down',
+        color: pagada ? 'info' : 'neutral',
+        variant: 'ghost',
+        size: 'xs',
+        label: pagada ? 'Descargar' : '',
+        disabled: !pagada || descargando,
+        loading: descargando,
+        class: pagada ? '' : 'invisible',
+        title: pagada ? 'Descargar comprobante PDF' : undefined,
+        onClick: () => {
+          if (pagada) descargarComprobanteCuota(row as unknown as PrestamoCuota)
+        }
+      }
+    }
   }
   // {
   //   header: 'En línea',
